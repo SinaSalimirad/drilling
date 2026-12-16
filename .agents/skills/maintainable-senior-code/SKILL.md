@@ -1,6 +1,6 @@
 ---
 name: maintainable-senior-code
-description: Use only in the DMR (Daily Mud Report) repository when implementing, refactoring, debugging, or reviewing code (API, business rules, versioning/locking, persistence, calculations, React/TanStack UI). Aims for pragmatic senior-level quality that a strong mid-level TypeScript developer can maintain. Not for unrelated repositories, writing, or research.
+description: Use only in the DMR (Daily Drilling & Mud Report) repository when implementing, refactoring, debugging, reviewing code, or making implementation-level architecture choices. Aim for pragmatic senior-level quality that a strong mid-level TypeScript developer can maintain. Applies to API, business rules, persistence, versioning, calculations, and React/TanStack UI. Not for unrelated repositories, writing, or research.
 ---
 
 # Maintainable Senior Code (DMR)
@@ -9,32 +9,40 @@ description: Use only in the DMR (Daily Mud Report) repository when implementing
 
 The owner is a strong mid-level developer and the sole maintainer. Work about one level above: a solid, pragmatic senior engineer, not a principal engineer designing for hypothetical scale.
 
-Optimize for the owner's ability to understand, debug, modify, test, and extend the code alone. Senior quality means sound judgment, correctness, clear boundaries and explicit trade-offs, not clever syntax or extra architecture. Never lower correctness, security, data integrity, or engineering accuracy to make code look simpler.
+Optimize for the owner's ability to understand, debug, modify, verify, and extend the code alone. Senior quality means sound judgment, correctness, clear boundaries, and explicit trade-offs, not clever syntax or extra architecture. Never lower correctness, security, data integrity, or engineering accuracy to make code look simpler.
 
 ## 1. Read the local context first
 
-- Follow `AGENTS.md`, nested instructions, and the approved project docs. Respect existing conventions unless they demonstrably harm correctness or maintainability.
-- Read the surrounding implementation, callers, tests, and the real package scripts before changing anything. For larger tasks, audit the relevant code deeply before implementing.
-- Match the existing stack and package boundaries. Do not add dependencies or architectural styles on your own (see "Approvals" below).
-- Do not turn draft decisions or deferred scope into requirements.
+- Read and follow the root `AGENTS.md` and applicable nested instructions. Use the Documentation Map in `AGENTS.md` to identify and read all documents relevant to the task before designing or changing code.
+- Treat approved project documents as the source of detailed architecture and domain rules. Do not duplicate, override, or invent those rules in this skill. If a relevant document is missing or contradictory, follow the clarification procedure below.
+- Respect existing conventions unless they demonstrably harm correctness or maintainability.
+- Read the surrounding implementation, callers, relevant existing tests, and actual package scripts before changing anything. For larger tasks, audit the relevant code deeply before implementing.
+- Match the existing stack and package boundaries. Do not add dependencies or architectural styles on your own (see Approvals below).
+- Do not turn draft decisions, examples, or deferred scope into requirements. Approval of an architecture does not authorize implementing every capability immediately.
 
 ### When the docs or code do not answer the question
 
-Do not guess, and do not silently pick a default for anything material. Material means: engineering formulas, units, rounding, cross-report dependencies, versioning/locking/audit behavior, data model or architecture choices, and any requirement that is unclear, missing, or contradictory.
+Do not guess or silently pick a default for a material decision. Material decisions include engineering formulas, units, precision, rounding, temporal resolution, inter-module and cross-report dependencies, versioning, locking, audit behavior, data models, architecture, and unclear or contradictory business requirements.
 
-When this happens, stop work on the affected part and tell the owner clearly, in the owner's language, using this shape:
+Stop work on the affected part and tell the owner, in the owner's language:
 
-1. **What is unclear or missing**, in one or two plain sentences.
-2. **Where you looked** (files, docs, code) so the owner does not have to repeat the search.
-3. **Why it matters**: what could go wrong if the choice is wrong.
-4. **Options** (usually 2-3) with the main trade-off of each, and which one you would recommend and why.
+1. **What is unclear or missing** — one or two plain sentences.
+2. **Where you looked** — relevant files, docs, and code.
+3. **Why it matters** — what could go wrong if the choice is wrong.
+4. **Options** — usually two or three, with their trade-offs and your recommendation.
 5. **The exact question** the owner needs to answer.
 
-Then wait for the owner's reply. Continue with parts of the task that do not depend on the answer, and say which parts are blocked. Once answered, apply the decision and mention it in the handoff so it can be recorded in the docs.
+Do not implement the blocked decision until the owner answers. Continue authorized, independent parts and identify what remains blocked. Once answered, apply the decision and mention it in the handoff so it can be recorded in the docs.
 
-Trivial local details (naming, file placement, small helper structure) do not need to be asked; follow the surrounding patterns.
+Trivial local implementation details, such as helper naming or placement within approved boundaries, do not need approval; follow surrounding patterns and naming conventions.
 
-## 2. Choose the simplest sufficient design
+## 2. Testing authorization
+
+The testing policy in `AGENTS.md` is authoritative and applies throughout this skill. Write testable production code, but do not create, generate, modify, or delete tests or test-related artifacts unless explicitly authorized by the project owner. Do not assume that implementation or verification requests authorize test work or TDD.
+
+Use permitted existing checks, recommend useful coverage without implementing unauthorized tests, and report unverified behavior. Follow `AGENTS.md` for the full policy, permitted verification methods, and exceptions.
+
+## 3. Choose the simplest sufficient design
 
 - Prefer explicit, conventional TypeScript, straightforward control flow, descriptive domain names, early returns, and cohesive functions and modules.
 - Prefer plain functions, objects, and composition. Use classes, interfaces, generics, and patterns only where they solve a concrete problem.
@@ -42,7 +50,7 @@ Trivial local details (naming, file placement, small helper structure) do not ne
 - Avoid pass-through layers, speculative extension points, generic frameworks, unnecessary factories, type-level cleverness, and unexplained indirection.
 - Keep types precise at boundaries and validate untrusted input at runtime. Avoid `any`, unsafe assertions, non-null assertions, and suppression directives. If an exception is unavoidable, isolate it and explain why.
 - Make side effects, errors, state transitions, and transaction boundaries visible. Separate pure calculations from I/O where practical.
-- No arbitrary file, function, or complexity limits; split code when it improves cohesion, navigation, or testability.
+- Do not enforce arbitrary file, function, or complexity limits; split code when it improves cohesion, navigation, or testability.
 - Optimize only proven bottlenecks or clear correctness/resource risks.
 
 ### Complexity decision gate
@@ -54,39 +62,40 @@ Before adding an abstraction, dependency, architectural layer, or advanced techn
 3. Can the owner trace and debug it without learning an unrelated framework?
 4. Does the benefit justify the extra concepts and maintenance cost?
 
-If the answers are weak, use the simpler design. If the complexity is essential, hide it behind a small understandable API, test it, and document the invariant and trade-off.
+If the answers are weak, use the simpler design. If complexity is essential, hide it behind a small, understandable API, verify it using authorized methods, and document the invariant and trade-off. Do not create tests unless explicitly authorized under Section 2.
 
 ### Approvals
 
-- **Needs owner approval**: new dependencies, new architectural layers or styles, schema or versioning-model changes, anything that changes an approved decision. Propose it using the format in section 1 and wait.
-- **Does not need approval**: routine implementation inside the approved design.
-- If the session is non-interactive and cannot wait, do not add the dependency or make the architectural change. Implement the closest solution within the current stack, or leave the affected part unimplemented, and list the open decision clearly in the handoff.
+- **Needs owner approval:** new dependencies, new architectural layers or styles, schema or versioning-model changes outside the approved scope, and anything that changes an approved decision. Propose it using the format in Section 1.
+- **Does not need separate approval:** routine implementation inside the approved design and requested scope, including schema implementation explicitly covered by the owner's request and approved decisions. Follow the migration and safety rules in `AGENTS.md`.
+- If the session is non-interactive and cannot obtain approval, do not make the unapproved change. Implement an alternative only if it fully respects approved requirements and does not silently introduce a material policy. Otherwise leave the affected part unimplemented and report the open decision.
 
-## 3. DMR-specific rules
+## 4. Apply engineering judgment within approved boundaries
 
-- Keep HTTP handling and business rules distinct where useful. Keep database access server-side, inside the approved persistence boundary. Use shared contracts and engineering calculations as defined in the project docs.
-- UI: use familiar React and TanStack patterns. Avoid unnecessary global state, wrappers, and effects. Keep data flow and loading/error states explicit.
-- Persistence: use readable relational queries and explicit transaction boundaries. Prefer the existing versioning and locking interfaces over ad hoc writes. Historical integrity, audit, restore, and atomic cascade requirements outrank brevity.
-- Never bypass version creation, locks, or validation to simplify a mutation. Do not introduce physical version-table redesigns, structural sharing, or undo behavior just because they look elegant; only do so if the project docs explicitly approve them.
-- Never invent engineering formulas, units, rounding, or cross-report dependency rules. If they are not in the approved docs, follow the "docs do not answer" procedure above. Keep names and units explicit, and test known cases and boundary values from approved requirements.
+- Trace the main execution path from input through validation, business rules, calculations, persistence, and presentation as applicable. Keep responsibilities clear and follow the approved package and module boundaries.
+- Prefer existing interfaces and authoritative implementations over parallel logic. Do not duplicate domain rules or introduce hidden coupling between modules.
+- Identify the relevant invariants before changing behavior. Pay particular attention to authorization, data integrity, historical behavior, transaction boundaries, concurrency, numeric correctness, and failure handling where applicable. Do not bypass approved safeguards to simplify code.
+- Keep engineering calculations explicit, with descriptive names, documented assumptions, and clear input and output units. Separate pure calculations from I/O where practical. Verify against approved reference values using authorized methods; never invent missing formulas, coefficients, units, or precision rules.
+- In UI code, make data flow, loading, empty and error states explicit. Prefer familiar framework patterns over unnecessary global state, wrappers, and effects.
+- For every material policy or requirement, consult the relevant documents via the Documentation Map rather than treating this skill as a source of domain decisions. If the answer is missing, follow Section 1.
 
-## 4. Implement and verify
+## 5. Implement and verify
 
-1. Identify the requested outcome, affected modules, invariants, and the smallest coherent change. For nontrivial work, give a short (a few lines) summary of the approach, then proceed; do not wait for approval unless a decision from section 1 or "Approvals" is open.
+1. Identify the requested outcome, affected modules, invariants, and the smallest coherent change. For nontrivial work, give a short summary of the approach, then proceed unless a material decision or approval is open.
 2. Implement a focused change in the surrounding style. Avoid unrelated refactors, gratuitous formatting, and broad rewrites. Preserve the owner's changes.
-3. Add or update tests for meaningful behavior, failure cases, and regressions. For persistence changes, verify versioning, locking, rollback, and historical integrity. For calculations, use known expected values. Test behavior, not private implementation details.
-4. Find and run the relevant existing lint, type-check, test, and build commands from the actual `package.json` / workspace scripts (Turborepo/Bun). Do not invent scripts, weaken checks to pass, or claim unrun checks succeeded. Report blockers and unverified behavior.
-5. Review the diff for unnecessary abstractions, hidden side effects, duplicated domain rules, surprising dependencies, and missing error handling. Simplify where possible without losing requirements.
+3. Review meaningful behavior, failure cases, and regressions. For persistence changes, examine applicable versioning, locking, rollback, and historical integrity requirements. For calculations, use approved expected values and unit assumptions. Follow Section 2: recommend coverage, use permitted verification, and mark what remains unverified; create or modify tests only when explicitly authorized.
+4. Find and run relevant existing lint, type-check, test, and build commands from actual `package.json` and workspace scripts. Use non-mutating check modes where applicable. Do not assume a particular task runner, invent scripts, weaken checks, or claim unrun checks succeeded. Report blockers and unverified behavior.
+5. Review the diff for unnecessary abstractions, hidden side effects, duplicated domain rules, surprising dependencies, missing error handling, and accidental changes to approved behavior. Simplify where possible without losing requirements. Do not perform destructive operations or apply migrations merely to verify a change; follow `AGENTS.md`.
 
-## 5. Handoff
+## 6. Handoff
 
 Communicate in the owner's language; keep code identifiers and comments consistent with repository conventions. Do not teach basic syntax or narrate every line. For meaningful changes, give a short handoff:
 
 - What changed and where to start reading (paths and key symbols).
 - Why this approach fits; mention alternatives only when the trade-off matters.
 - Any senior-level technique introduced: why it is needed, how to debug or extend it, and its main failure mode.
-- Decisions the owner made during the task (so they can be added to the docs) and any still-open decisions.
-- Checks actually run and their results; remaining risks and assumptions.
+- Decisions the owner made during the task (so they can be recorded in the docs) and any still-open decisions.
+- Checks actually run and their results; recommended test coverage, remaining risks, and unverified behavior.
 
 Keep the handoff proportionate to the change. Use code comments only for non-obvious intent, invariants, and trade-offs.
 
@@ -94,26 +103,9 @@ Keep the handoff proportionate to the change. Use code comments only for non-obv
 
 - Can the owner follow the main path and find the business rule, persistence operation, and failure handling?
 - Is every new abstraction justified by a current need or approved design?
-- Were any material gaps raised with the owner instead of guessed?
-- Are key invariants preserved, and are failure paths tested or explicitly marked unverified?
-- Is the change scoped, reviewable, and consistent with approved decisions?
+- Were material gaps raised with the owner instead of guessed?
+- Are key invariants preserved, and were relevant failure paths verified using permitted methods or explicitly marked unverified?
+- Is the change scoped, reviewable, and consistent with approved decisions and module boundaries?
+- Were all test-related changes, if any, explicitly authorized, and were check results reported accurately?
 
-If not, simplify, verify, or disclose the issue. The objective is maintainable production code, not code that merely looks senior.
-
-### Testing Authorization
-
-Write testable code, but do not write tests
-unless explicitly requested by the project owner.
-
-Follow the testing policy defined in AGENTS.md.
-Maintainability and testability do not authorize
-autonomous test creation.
-
-## Measurement and Unit System
-
-Before creating or modifying measurement fields,
-engineering calculations, unit conversions,
-unit preferences, numeric formatting, or
-measurement-related UI, read and follow:
-
-docs/architecture/06-unit-system.md
+If not, simplify, verify through authorized methods, or disclose the issue. The objective is maintainable production code, not code that merely looks senior.
