@@ -1,9 +1,10 @@
 import { app } from "./app"
+import { env } from "./config/env.config"
 
 app.listen(
   {
-    hostname: Bun.env.API_HOST ?? "127.0.0.1",
-    port: Number(Bun.env.PORT ?? 3000),
+    hostname: env.API_HOST,
+    port: env.PORT,
   },
   (server) => {
     console.log(`API listening on ${server.url}`)
