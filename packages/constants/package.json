@@ -1,0 +1,8 @@
+{
+  "name": "@drilling/constants",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./well": "./src/well.constant.ts"
+  }
+}

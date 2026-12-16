@@ -1,0 +1,21 @@
+{
+  "name": "drilling",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "db:generate": "bun run --cwd packages/db generate",
+    "db:migrate": "bun run --cwd packages/db migrate",
+    "dev": "bun run --parallel dev:web dev:api",
+    "dev:web": "bun run --cwd apps/web dev",
+    "dev:api": "bun run --cwd apps/api dev",
+    "typecheck": "tsc -b",
+    "build": "bun run typecheck && bun run --cwd apps/web build"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

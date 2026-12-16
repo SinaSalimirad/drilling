@@ -1,0 +1,28 @@
+import { WELL_DESIGNATIONS, WELL_TYPES } from "@drilling/constants/well"
+import { foreignKey, pgEnum, pgTable, uuid, varchar } from "drizzle-orm/pg-core"
+import { projects } from "./project.schema"
+import { rigs } from "./rig.schema"
+import { id, timestamps } from "./shared/columns.schema"
+
+export const wellType = pgEnum("well_type", WELL_TYPES)
+export const wellDesignation = pgEnum("well_designation", WELL_DESIGNATIONS)
+
+export const wells = pgTable(
+  "wells",
+  {
+    ...id,
+    project_id: uuid().notNull().references(() => projects.id),
+    rig_id: uuid(),
+    name: varchar({ length: 128 }).notNull(),
+    designation: wellDesignation(),
+    type: wellType().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    foreignKey({
+      name: "wells_project_rig_fk",
+      columns: [table.project_id, table.rig_id],
+      foreignColumns: [rigs.project_id, rigs.id],
+    }),
+  ],
+)

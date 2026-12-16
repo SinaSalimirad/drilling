@@ -1,0 +1,63 @@
+:root {
+  color-scheme: only light;
+
+  /* Brand anchors */
+  --brand-stone: #f2f1ee;
+  --brand-graphite: #25272b;
+  --brand-cobalt: #2547c9;
+
+  /* Foundation */
+  --background: var(--brand-stone);
+  --foreground: var(--brand-graphite);
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --muted: #eae9e6;
+  --muted-foreground: #626466;
+  --border: #d9d9d7;
+  --input: #818283;
+  --overlay: rgb(0 0 0 / 42%);
+
+  /* Interactions */
+  --primary: var(--brand-cobalt);
+  --primary-foreground: #ffffff;
+  --primary-hover: #2241b9;
+  --primary-active: #1e39a1;
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: #e9edfa;
+  --accent-foreground: var(--brand-cobalt);
+  --ring: var(--brand-cobalt);
+
+  /* Sidebar */
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-muted: var(--muted-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-primary: var(--brand-cobalt);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-ring: var(--ring);
+
+  /* Semantic feedback */
+  --success: #166534;
+  --success-surface: #e5f4e9;
+  --warning: #854d0e;
+  --warning-surface: #fff1d6;
+  --error: #b42318;
+  --error-surface: #fde9e7;
+  --info: var(--accent-foreground);
+  --info-surface: var(--accent);
+  --destructive: var(--error);
+  --destructive-foreground: #ffffff;
+
+  /* Charts */
+  --chart-1: var(--primary);
+  --chart-2: var(--muted-foreground);
+  --chart-3: var(--foreground);
+  --chart-grid: var(--border);
+  --chart-axis: var(--muted-foreground);
+  --chart-area: var(--accent);
+}
