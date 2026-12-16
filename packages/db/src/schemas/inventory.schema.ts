@@ -7,7 +7,9 @@ export const inventories = pgTable(
   "inventory",
   {
     ...id,
-    well_id: uuid().notNull().references(() => wells.id),
+    well_id: uuid()
+      .notNull()
+      .references(() => wells.id),
     initial: integer().notNull().default(0),
     used: integer().notNull().default(0),
     received: integer().notNull().default(0),

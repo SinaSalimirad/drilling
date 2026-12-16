@@ -16,5 +16,3 @@ export const WELL_DESIGNATIONS = [
 ] as const
 
 export const WELL_TYPES = ["vertical", "directional"] as const
-
-export const RIG_TYPES = ["onshore", "offshore"] as const

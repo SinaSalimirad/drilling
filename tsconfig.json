@@ -10,6 +10,7 @@
   "files": [],
   "references": [
     { "path": "./packages/constants" },
+    { "path": "./packages/contracts" },
     { "path": "./packages/db" },
     { "path": "./apps/api" },
     { "path": "./apps/web" },

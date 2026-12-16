@@ -108,3 +108,12 @@ unless explicitly requested by the project owner.
 Follow the testing policy defined in AGENTS.md.
 Maintainability and testability do not authorize
 autonomous test creation.
+
+## Measurement and Unit System
+
+Before creating or modifying measurement fields,
+engineering calculations, unit conversions,
+unit preferences, numeric formatting, or
+measurement-related UI, read and follow:
+
+docs/architecture/06-unit-system.md

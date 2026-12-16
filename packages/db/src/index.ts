@@ -2,7 +2,6 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
 
 const pool = new Pool({
-  connectionString: "",
   max: 10, // This value is constant
   // Close connections that sit idle, so a restarted database does not leave dead ones behind.
   idleTimeoutMillis: 30_000,

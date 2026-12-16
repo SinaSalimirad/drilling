@@ -1,4 +1,4 @@
-import { RIG_TYPES } from "@drilling/constants/well"
+import { RIG_TYPES } from "@drilling/constants/rig"
 import { sql } from "drizzle-orm"
 import { check, numeric, pgEnum, pgTable, unique, uuid, varchar } from "drizzle-orm/pg-core"
 import { projects } from "./project.schema"
@@ -10,7 +10,9 @@ export const rigs = pgTable(
   "rigs",
   {
     ...id,
-    project_id: uuid().notNull().references(() => projects.id),
+    project_id: uuid()
+      .notNull()
+      .references(() => projects.id),
     name: varchar({ length: 128 }).notNull(),
     type: rigType().notNull(),
     water_depth: numeric({ precision: 7, scale: 2, mode: "number" }),

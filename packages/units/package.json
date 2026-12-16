@@ -1,0 +1,6 @@
+{
+  "name": "@drilling/units",
+  "private": true,
+  "type": "module",
+  "exports": {}
+}

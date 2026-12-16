@@ -11,7 +11,9 @@ export const wells = pgTable(
   "wells",
   {
     ...id,
-    project_id: uuid().notNull().references(() => projects.id),
+    project_id: uuid()
+      .notNull()
+      .references(() => projects.id),
     rig_id: uuid(),
     name: varchar({ length: 128 }).notNull(),
     designation: wellDesignation(),

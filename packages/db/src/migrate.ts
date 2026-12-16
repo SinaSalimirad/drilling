@@ -3,7 +3,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator"
 import { closeDb, db } from "./index"
 
 try {
-  await migrate(db, { migrationsFolder: join(import.meta.dir, "migrations") })
+  await migrate(db, { migrationsFolder: join(import.meta.dir, "..", "migrations") })
 } catch (error) {
   console.error("Migration failed", { error })
   process.exitCode = 1

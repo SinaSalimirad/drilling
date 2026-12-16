@@ -1,13 +1,12 @@
 # PostgreSQL workspace
 
-Run from the repository root with Bun. Export `DATABASE_URL` in the shell for the intended PostgreSQL database before running migrations.
+Run commands from the repository root with Bun. Drizzle Kit reads `src/schemas/index.ts` in this workspace. Both the generator and migration runner use `packages/db/migrations/`.
 
-- `bun run db:generate` generates SQL and metadata from the schema. Review both before committing.
-- `bun run db:migrate` applies pending migrations to `DATABASE_URL`.
-- `bun test` runs the schema integration test only when `TEST_DATABASE_URL` points to a migrated test database. Use a disposable database. The test rolls back its fixture data.
+- `bun run db:generate` generates SQL and metadata. Review both before committing.
+- `bun run db:migrate` applies pending migrations. Verify the connection target in [src/index.ts](src/index.ts) first. The pool reads the standard PostgreSQL PG environment variables supplied by Compose.
 
-The API can import `createDb` and `schema` from `@drilling/db`. Create one pool at server startup when needed and call `closeDb()` at shutdown. Browser code can import well and rig constants from `@drilling/constants/well`.
+Server code imports `db` and `closeDb` from `@drilling/db`. Browser code can import enums from `@drilling/constants/well` and `@drilling/constants/rig`, and the rig contract from `@drilling/contracts/rigs`.
 
 Each rig and well belongs to one project. Multiple wells may refer to the same rig within that project. The nullable reference records the current assignment only. Water depth is optional for offshore rigs and must be NULL for other rigs. Its unit is still undecided.
 
-The initial migration defines storage only. Inventory has no product or report association yet. Before enabling business writes, implement the applicable versioning, locking and audit requirements in [the database design](../../docs/architecture/04-database-design.md).
+The current schemas define storage only. Inventory has no product or report association yet. Before enabling business writes, implement the applicable versioning, locking and audit requirements in [the database design](../../docs/architecture/04-database-design.md).

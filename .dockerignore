@@ -1,0 +1,14 @@
+
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+**/.env
+**/.env.*
+**/tmp
+.git
+.agents
+.codex
+.aws
+.claude

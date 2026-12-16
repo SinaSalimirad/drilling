@@ -13,9 +13,14 @@
     "dev:web": "bun run --cwd apps/web dev",
     "dev:api": "bun run --cwd apps/api dev",
     "typecheck": "tsc -b",
-    "build": "bun run typecheck && bun run --cwd apps/web build"
+    "build": "bun run typecheck && bun run --cwd apps/web build",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write ."
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "typescript": "^7.0.2"
   }
 }
