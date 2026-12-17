@@ -278,8 +278,8 @@ Delegated decision: essential security is required for every implemented endpoin
 
 | Area | Required policy |
 | --- | --- |
-| Authentication | Validate PostgreSQL-backed opaque sessions on every protected request; no JWT replacement, public registration or unapproved recovery workflow |
-| Authorization | Deny by default; enforce actual tenant ownership, project assignment and effective operation permissions; no client-supplied scope bypass |
+| Authentication | Validate PostgreSQL-backed opaque sessions on every protected request; limit public registration to new organizations and their primary administrator per AUTH-002. No JWT replacement or unapproved recovery workflow |
+| Authorization | Deny by default. Verify tenant ownership and require either organization administrator status or project assignment with the effective permission under AUTH-005 and AUTH-006. Only the primary administrator may grant or revoke administrator status for other users in the same organization. Reject client-supplied scope bypasses. |
 | Web credentials | Secure, HttpOnly cookies with appropriate SameSite/domain/path settings; CSRF protection for cookie-authenticated state-changing requests, including relevant auth flows |
 | Desktop credentials | Follow AUTH-008 external-browser, short-lived one-time code flow and secure credential boundary; do not expose reusable credentials in callback URLs or renderer storage |
 | Transport | HTTPS for production, including API and login; secure proxy trust and forwarding configuration; no disabling certificate validation |
@@ -327,7 +327,7 @@ These are review criteria for future authorized slices, not instructions to crea
 - Pagination numerical defaults and limits, precise filter/date semantics, search indexing and historical query coverage, representation and cutoff/timezone rules.
 - Exact transaction and lock interfaces, isolation strategy, lease/heartbeat settings, physical version storage, audit event catalogue and cascade dependency discovery/preview binding. Preserve all previously deferred DB decisions.
 - Idempotency endpoint selection, key format/retention, storage and authorized outcome/replay contract; actual client retry policy belongs in frontend design.
-- Authentication lifecycle/recovery (deferred AUTH-009), administrator policies, role/override precedence, derived/aggregate permissions, session policy, CSRF mechanism, secure desktop callback/exchange/IPC and credential handling.
+- Authentication lifecycle/recovery (deferred AUTH-009), primary administrator succession, derived/aggregate permissions, session policy, CSRF mechanism, secure desktop callback/exchange/IPC and credential handling.
 - Deployment-specific origin allowlists, TLS/proxy configuration, request limits, rate-limit thresholds/storage, timeouts, health endpoint exposure, logging and retention. No exact numerical security settings were chosen in this document.
 - Calculation, report, export and module-specific business rules, actual repository structure and installed library versions. The existing folder-structure document was not available for review.
 

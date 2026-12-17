@@ -286,6 +286,8 @@ Browser-safe Zod request/path/query/response/error contracts and inferred public
 
 ## FS-007 — Constants package
 
+Define shared domain enum values once in the entity's `*.constant.ts` file and expose the tuple through an explicit package export. For example, `@drilling/constants/member` exports `MEMBER_TYPES`. Drizzle uses `pgEnum("member_type", MEMBER_TYPES)` and any corresponding Zod contract uses `z.enum(MEMBER_TYPES)`. Keep the Drizzle and Zod definitions in their respective workspaces.
+
 ```text
 packages/constants/
 ├── src/

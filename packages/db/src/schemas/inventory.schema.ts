@@ -5,7 +5,7 @@ import { deleted, id, timestamps } from "./shared/columns.schema"
 import { wells } from "./well.schema"
 
 export const inventories = pgTable(
-  "inventory",
+  "inventories",
   {
     ...id,
     project_id: uuid().notNull(),
