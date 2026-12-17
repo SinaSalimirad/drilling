@@ -3,10 +3,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./styles/*": "./src/styles/*",
-    "./lib/*": "./src/lib/*.ts",
-    "./components/*": "./src/components/*.tsx",
-    "./hooks/*": "./src/hooks/*.ts"
+    "./styles/globals.css": "./src/styles/globals.css",
+    "./styles/tokens.css": "./src/styles/tokens.css",
+    "./lib/utils": "./src/lib/utils.ts",
+    "./components/button": "./src/components/button.tsx",
+    "./components/dialog": "./src/components/dialog.tsx",
+    "./components/dropdown-menu": "./src/components/dropdown-menu.tsx",
+    "./components/table": "./src/components/table.tsx",
+    "./components/tabs": "./src/components/tabs.tsx"
   },
   "peerDependencies": {
     "react": "^19",

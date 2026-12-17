@@ -30,7 +30,7 @@ import {
   projectProduct,
 } from "@drilling/db/inventory"
 import type { z } from "zod"
-import { ApiError } from "../../errors"
+import { ApiError } from "../../errors/api-error"
 import { finishEdit, pagination, verifyEdit } from "./editing"
 import { mergeMovements, presentInventoryRow, unchanged } from "./stock"
 

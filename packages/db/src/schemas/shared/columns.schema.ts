@@ -13,3 +13,8 @@ export const timestamps = {
     .defaultNow()
     .$onUpdate(() => new Date()),
 }
+
+export const deleted = {
+  deleted_at: timestamp({ withTimezone: true }),
+  deleted_by: uuid(),
+}

@@ -112,7 +112,7 @@ function Properties({ trends, show }: { trends: boolean; show: (view: View) => v
         <div className="overflow-auto">
           <table
             aria-label="Mud properties by time"
-            className="w-full whitespace-nowrap text-right"
+            className="mud-properties w-full whitespace-nowrap text-right"
           >
             <thead>
               <tr>

@@ -1,6 +1,8 @@
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
 import { DropdownMenu, MenuItem } from "@drilling/ui/components/dropdown-menu"
+import { TableCell, TableHead, TableRow } from "@drilling/ui/components/table"
+import { cn } from "@drilling/ui/lib/utils"
 import { Check, Ellipsis, Pencil, Trash2, X } from "lucide-react"
 import { useId, useRef, useState } from "react"
 import { type InventoryRow, type Movements, updatePreviewRow } from "./preview"
@@ -41,33 +43,40 @@ export function InventoryLine({
     )
   }
 
-  function cell(field: keyof Movements) {
-    if (!editing) return row[field]
+  function movementCell(field: keyof Movements, className: string) {
     return (
-      <>
-        <span className="hidden print:inline">{row[field]}</span>
-        <input
-          className="print:hidden"
-          form={formId}
-          name={field}
-          type="number"
-          aria-label={`${labels[field]} for ${row.product_name}`}
-          defaultValue={row[field]}
-          required
-          min={0}
-          max={2147483647}
-          step={1}
-          inputMode="numeric"
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      </>
+      <TableCell
+        className={cn(
+          className,
+          editing &&
+            "relative [@media_screen]:bg-accent [@media_screen]:has-[:focus:valid]:bg-primary/25 [@media_screen]:has-invalid:bg-error-surface",
+        )}
+      >
+        <span className={editing ? "invisible print:visible" : undefined}>{row[field]}</span>
+        {editing && (
+          <input
+            className="absolute inset-0 size-full [appearance:textfield] border-0 bg-transparent text-center outline-none! print:hidden [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            form={formId}
+            name={field}
+            type="number"
+            aria-label={`${labels[field]} for ${row.product_name}`}
+            defaultValue={row[field]}
+            required
+            min={0}
+            max={2147483647}
+            step={1}
+            inputMode="numeric"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        )}
+      </TableCell>
     )
   }
 
   return (
-    <tr
+    <TableRow
+      className="group [&>td]:py-0"
       ref={line}
-      data-editing={editing || undefined}
       onKeyDown={(event) => {
         if (editing && event.key === "Escape") {
           event.stopPropagation()
@@ -75,25 +84,28 @@ export function InventoryLine({
         }
       }}
     >
-      <td className="text-muted-foreground">{number}</td>
-      <th scope="row" className="product">
+      <TableCell className="text-muted-foreground border-r">{number}</TableCell>
+      <TableHead
+        scope="row"
+        className="sticky left-0 z-1 bg-card text-left group-hover:bg-background print:static"
+      >
         {row.product_name}
-      </th>
-      <td>{row.package_label ?? "—"}</td>
-      <td>{money(row.unit_price)}</td>
-      <td className="group-start">{cell("initial_stock")}</td>
-      <td className="group-start bg-amber-100/70">{cell("daily_received")}</td>
-      <td className="bg-amber-100/70">{cell("daily_used")}</td>
-      <td>{cell("daily_returned")}</td>
-      <td className="group-start">{row.section_used}</td>
-      <td className="group-start">{row.monthly_received}</td>
-      <td>{row.monthly_used}</td>
-      <td className="group-start">{row.cumulative_received}</td>
-      <td>{row.cumulative_used}</td>
-      <td>{row.cumulative_returned}</td>
-      <td className="group-start font-medium">{row.final_stock}</td>
-      <td className="group-start">{money(row.daily_cost)}</td>
-      <td className="group-start actions print:hidden">
+      </TableHead>
+      <TableCell>{row.package_label ?? "—"}</TableCell>
+      <TableCell>{money(row.unit_price)}</TableCell>
+      {movementCell("initial_stock", "border-x")}
+      {movementCell("daily_received", "bg-amber-100/70")}
+      {movementCell("daily_used", "bg-amber-100/70")}
+      {movementCell("daily_returned", "border-r bg-amber-100/70")}
+      <TableCell className="border-r">{row.section_used}</TableCell>
+      <TableCell>{row.monthly_received}</TableCell>
+      <TableCell className="border-r">{row.monthly_used}</TableCell>
+      <TableCell>{row.cumulative_received}</TableCell>
+      <TableCell>{row.cumulative_used}</TableCell>
+      <TableCell className="border-r">{row.cumulative_returned}</TableCell>
+      <TableCell className="border-r font-medium">{row.final_stock}</TableCell>
+      <TableCell className="border-r">{money(row.daily_cost)}</TableCell>
+      <TableCell className="sticky right-0 w-18 min-w-18 bg-card px-1 group-hover:bg-background print:hidden">
         {editing ? (
           <form
             id={formId}
@@ -133,7 +145,7 @@ export function InventoryLine({
         ) : (
           <DropdownMenu
             label={`Actions for ${row.product_name}`}
-            className="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted"
+            className="inline-flex h-8 w-15 items-center justify-center rounded-md hover:bg-muted"
             trigger={<Ellipsis size={18} />}
           >
             <MenuItem onClick={startEditing}>
@@ -163,7 +175,7 @@ export function InventoryLine({
             </div>
           </Dialog>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   )
 }

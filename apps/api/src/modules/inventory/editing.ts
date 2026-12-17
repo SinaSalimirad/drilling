@@ -2,7 +2,7 @@ import type { pageQuery, WriteGuard } from "@drilling/contracts/inventory"
 import type { Transaction } from "@drilling/db"
 import { type Editor, type Resource, releaseLock, requireLock } from "@drilling/db/history"
 import type { z } from "zod"
-import { ApiError } from "../../errors"
+import { ApiError } from "../../errors/api-error"
 
 export function pagination(query: z.infer<typeof pageQuery>) {
   const page = Number(query.page ?? 1)

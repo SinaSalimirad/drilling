@@ -200,8 +200,8 @@ thead {
 thead th {
   height: 34px;
 }
-tbody tr:last-child > * {
-  border: 0;
+.mud-properties tbody tr:last-child > * {
+  border-bottom: 0;
 }
 tbody tr:hover {
   background: var(--background);

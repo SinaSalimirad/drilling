@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { env } from "../../config/env.config"
-import { ApiError } from "../../errors"
-import type { ResolveAccess } from "./index"
+import { ApiError } from "../../errors/api-error"
+import type { ResolveAccess } from "./inventory.routes"
 
 const scope = z
   .strictObject({

@@ -1,7 +1,7 @@
 # AGENTS.md — DMR
 
 Daily Drilling & Mud Report (DDR/DMR). Repository-wide agent guidance.
-Status: Consolidated through `docs/architecture/07-domain-model.md` — for owner review.
+Status: Consolidated through architecture documents 01–10, including updated folder-structure decisions and the owner-required TanStack Form policy — for owner review.
 
 ## 1. Start here
 
@@ -27,7 +27,7 @@ Status: Consolidated through `docs/architecture/07-domain-model.md` — for owne
 | `docs/architecture/09-module-architecture.md` | Designing module boundaries, data ownership, inter-module communication, public interfaces, shared logic, module structure, or implementation order |
 | `docs/architecture/10-api-architecture.md` | Designing API endpoints, request and response contracts, validation, error handling, middleware, queries, transactions, concurrency or API security |
 
-The folder-structure document is pending verification; inspect the actual repository and use approved package boundaries until it is available. The tech-stack and color documents contain draft proposals. Do not treat unresolved entries as confirmed choices. Later approved decisions refine older proposals: shared contracts belong in `packages/contracts`, and unit logic belongs in the dedicated `packages/units` workspace. If a relevant document is missing, report the limitation; do not invent its contents.
+The folder-structure document records owner-selected and delegated design decisions; inspect the actual repository before applying its target layouts. Delegated placement defaults remain reviewable and do not authorize implementing unrelated features. The tech-stack and color documents contain draft proposals. Do not treat unresolved entries as confirmed choices. Later approved decisions refine older proposals: shared contracts belong in `packages/contracts`, and unit logic belongs in the dedicated `packages/units` workspace. If a relevant document is missing, report the limitation; do not invent its contents.
 
 ## 3. Mandatory testing policy
 
@@ -67,7 +67,8 @@ Follow `docs/architecture/01-tech-stack.md` and `docs/architecture/03-folder-str
 | `packages/ui` | Reusable UI components and measurement presentation controls |
 | `packages/config` | Shared configuration where established by the repository |
 
-- Use Bun, Bun workspaces and TypeScript. Preserve the approved Elysia/Eden/Zod, PostgreSQL/Drizzle, Vite/React/TanStack, shadcn/Tailwind and Electron direction. Respect the actual installed tooling and unresolved choices in the stack document.
+- Use Bun, native Bun workspaces and TypeScript; do not add Nx or Turborepo. Preserve the approved Elysia/Eden/Zod, PostgreSQL/Drizzle, Vite/React/TanStack, shadcn/Tailwind and Electron direction. Respect the actual installed tooling and unresolved choices in the stack document.
+- Use `apps/api/src/modules/` and `apps/web/src/features/`, with progressive cohesive layouts, explicit public exports and responsibility-based sharing. Do not create empty scaffolding. Keep `app.ts` composition separate from API `index.ts` runtime. Follow FS-001–016 for detailed placement.
 - Keep database clients, credentials and server runtime code out of browser-safe packages, the web app and the Electron renderer. Eden may consume the Elysia `App` type via a type-only import, not the API runtime.
 - Keep dependencies directional: contracts, calculations and shared UI can consume units as needed; units must not depend on the API, database, React, contracts, or calculations. Contracts must not import database schemas or API runtime code.
 - Keep engineering calculations independent of UI, database and network state. Reuse shared rules instead of implementing independent versions in each app.
@@ -133,6 +134,8 @@ Follow `docs/architecture/07-domain-model.md`.
 
 - Follow the Stone / Graphite / Cobalt design direction and semantic tokens in `docs/architecture/02-color-ui.md`. Supporting tones, dark-theme details and unconfirmed UI proposals remain subject to owner approval.
 - Use existing shadcn/Tailwind and React/TanStack patterns; prioritize dense, accessible engineering data entry and consistent web/desktop behavior. Keep labels, units, loading/error states and keyboard interactions clear. Do not use color as the only state indicator.
+- **All application forms must use TanStack Form** in the shared web/desktop frontend. This includes login, CRUD, settings, engineering/report data entry, inline/bulk edit forms and calculator forms. Do not introduce React Hook Form, Formik, a custom form engine or duplicate form stores. Keep feature form composition local; use shared Zod contracts where appropriate, validate again on the API, and preserve explicit draft-to-payload mapping. Follow FS-003.7.
+- Use TanStack Query for remote state and mutations, Router search state where suitable, and local React state for transient UI. Do not duplicate server data or form state in a global store.
 - Keep conversion, calculations, data access and business rules outside presentation components. Use shared units, contracts and reusable components where appropriate. Do not hard-code scientific factors or duplicate validation across screens.
 
 ## 11. Development workflow and safety
@@ -164,6 +167,6 @@ Keep small changes and handoffs proportionate. Do not claim completion of behavi
 
 ## 13. Open decisions and implementation scope
 
-The documentation through `07-domain-model.md` establishes architectural direction, not a finalized physical schema, complete module catalog, or mandate to implement everything now. In particular, authorization and multi-tenancy, exact rig ownership/assignment restrictions, report numbering and operational-day boundaries, detailed geometry and module contracts, inventory recording and financial policies, complete unit catalog and precision rules, lifecycle transitions, project completion, physical version storage, deferred cascade/recap features, offline/sync, test tooling/CI, and unresolved stack or UI choices require further decisions where relevant.
+The documentation through `10-api-architecture.md`, together with the updated `03-folder-structure.md`, establishes architecture direction and the approved 28-capability catalogue, not a finalized physical schema, one-to-one module map, or mandate to implement everything now. In particular, authorization and multi-tenancy, exact rig ownership/assignment restrictions, report numbering and operational-day boundaries, detailed geometry and module contracts, inventory recording and financial policies, complete unit catalog and precision rules, lifecycle transitions, project completion, physical version storage, deferred cascade/recap features, offline/sync, test tooling/CI, and unresolved stack or UI choices require further decisions where relevant.
 
 Prefer incremental vertical slices. Do not turn open decisions into requirements, and do not add new architecture or domain policies without owner approval. This file must remain a concise entry point; put detailed approved rules in the corresponding architecture document rather than duplicating them across instructions.

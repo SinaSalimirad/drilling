@@ -1,16 +1,7 @@
 import { sql } from "drizzle-orm"
-import {
-  check,
-  date,
-  foreignKey,
-  integer,
-  pgTable,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core"
+import { check, date, foreignKey, integer, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 import { productMetaData } from "./product.schema"
-import { id, timestamps } from "./shared/columns.schema"
+import { deleted, id, timestamps } from "./shared/columns.schema"
 import { wells } from "./well.schema"
 
 export const inventories = pgTable(
@@ -27,8 +18,7 @@ export const inventories = pgTable(
     received: integer().notNull().default(0),
     returned: integer().notNull().default(0),
     version: integer().notNull().default(1),
-    deleted_at: timestamp({ withTimezone: true }),
-    deleted_by: uuid(),
+    ...deleted,
     ...timestamps,
   },
   (table) => [

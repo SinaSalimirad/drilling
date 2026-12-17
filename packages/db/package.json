@@ -4,7 +4,7 @@
   "type": "module",
   "exports": {
     "./history": "./src/history.ts",
-    ".": "./src/index.ts",
+    ".": "./src/client.ts",
     "./inventory": "./src/queries/inventory.ts"
   },
   "scripts": {

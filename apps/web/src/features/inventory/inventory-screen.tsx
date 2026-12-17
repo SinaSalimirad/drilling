@@ -2,9 +2,7 @@ import { Button } from "@drilling/ui/components/button"
 import { InventoryTable } from "./inventory-table"
 import { type InventoryRow, previewRows } from "./preview"
 
-export type { InventoryRow }
-
-export default function Inventory({
+export function InventoryScreen({
   hasPreview,
   reset,
   rows = previewRows,

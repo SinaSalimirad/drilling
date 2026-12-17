@@ -1,8 +1,9 @@
 import { and, eq, isNull, ne, sql } from "drizzle-orm"
-import type { Transaction } from "../index"
-
-import { inventories, productMetaData, products, projects, wells } from "../schemas"
-
+import type { Transaction } from "../client"
+import { inventories } from "../schemas/inventory.schema"
+import { productMetaData, products } from "../schemas/product.schema"
+import { projects } from "../schemas/project.schema"
+import { wells } from "../schemas/well.schema"
 import type { Page, ProjectScope } from "../types/scope.type"
 
 export { inspectStock } from "./inventory-stock"

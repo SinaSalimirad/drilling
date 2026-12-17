@@ -22,7 +22,7 @@ import {
   setContractPrice,
 } from "@drilling/db/inventory"
 import type { z } from "zod"
-import { ApiError } from "../../errors"
+import { ApiError } from "../../errors/api-error"
 import { finishEdit, pagination, verifyEdit } from "./editing"
 
 export function listProducts(editor: Editor, query: z.infer<typeof pageQuery>) {

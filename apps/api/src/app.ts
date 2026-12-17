@@ -1,6 +1,5 @@
 import { Elysia } from "elysia"
-import { inventoryApi } from "./features/inventory"
-import { localInventoryAccess } from "./features/inventory/local"
+import { inventoryApi, localInventoryAccess } from "./modules/inventory"
 
 export const app = new Elysia()
   .get("/health", () => ({ status: "ok" }))

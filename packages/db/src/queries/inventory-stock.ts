@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import type { Transaction } from "../index"
+import type { Transaction } from "../client"
 
 // The caller serializes mutations on the well before changing its movements.
 // Check all dates, including dates after the row being changed or removed.

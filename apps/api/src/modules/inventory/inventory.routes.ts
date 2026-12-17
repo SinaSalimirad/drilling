@@ -25,10 +25,15 @@ import {
 import type { Editor } from "@drilling/db/history"
 import { Elysia } from "elysia"
 import { z } from "zod"
-import { ApiError, failure } from "../../errors"
+import { ApiError, failure } from "../../errors/api-error"
+import {
+  createInventory,
+  inventoryHistory,
+  listInventory,
+  mutateInventory,
+} from "./inventory.service"
 import { cancelLease, editLease } from "./leases"
 import { changePrice, createProjectProduct, listProducts, priceHistory } from "./prices"
-import { createInventory, inventoryHistory, listInventory, mutateInventory } from "./service"
 
 const failures = {
   400: errorResponse,

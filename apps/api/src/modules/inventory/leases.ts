@@ -9,7 +9,7 @@ import {
 } from "@drilling/db/history"
 import { findMovement, projectProduct } from "@drilling/db/inventory"
 import type { z } from "zod"
-import { ApiError } from "../../errors"
+import { ApiError } from "../../errors/api-error"
 
 type LeaseOperation = { action: "acquire" } | { action: "renew"; lock_id: string }
 
