@@ -23,6 +23,9 @@ Status: Consolidated through `docs/architecture/07-domain-model.md` — for owne
 | `docs/architecture/05-schema-and-validation.md` | Defining schemas, contracts, naming, types, validation, numeric precision, or error handling |
 | `docs/architecture/06-unit-system.md` | Working with measurements, unit conversion, preferences, engineering formulas, precision, or measurement-related UI |
 | `docs/architecture/07-domain-model.md` | Designing entities, relationships, module ownership, date resolution, inventory, report aggregation, or entity lifecycles |
+| `docs/architecture/08-authentication-and-authorization.md` | Implementing authentication, sessions, authorization, roles, permissions, project assignments, tenant isolation, or authentication audit |
+| `docs/architecture/09-module-architecture.md` | Designing module boundaries, data ownership, inter-module communication, public interfaces, shared logic, module structure, or implementation order |
+| `docs/architecture/10-api-architecture.md` | Designing API endpoints, request and response contracts, validation, error handling, middleware, queries, transactions, concurrency or API security |
 
 The folder-structure document is pending verification; inspect the actual repository and use approved package boundaries until it is available. The tech-stack and color documents contain draft proposals. Do not treat unresolved entries as confirmed choices. Later approved decisions refine older proposals: shared contracts belong in `packages/contracts`, and unit logic belongs in the dedicated `packages/units` workspace. If a relevant document is missing, report the limitation; do not invent its contents.
 

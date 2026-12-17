@@ -7,10 +7,13 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@drilling/contracts": "workspace:*",
     "@drilling/ui": "workspace:*",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@tanstack/react-router": "^1.171.0",
+    "lucide-react": "^1.92.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "@drilling/contracts": "workspace:*"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
