@@ -114,7 +114,7 @@ export function Ribbon({
         if (tab) select(tab)
       }}
     >
-      <div className="flex h-10 shrink-0 items-center justify-between border-b bg-card px-3">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b bg-card px-3">
         <nav aria-label="Modules" className="flex h-full overflow-x-auto scrollbar-none">
           <TabsList
             aria-label="Modules"
