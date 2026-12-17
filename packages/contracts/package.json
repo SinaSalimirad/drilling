@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./errors": "./src/errors/error.contract.ts",
+    "./inventory": "./src/inventory/inventory.contract.ts",
+    "./products": "./src/products/product.contract.ts",
     "./rigs": "./src/rigs/rig.contract.ts"
   },
   "dependencies": {

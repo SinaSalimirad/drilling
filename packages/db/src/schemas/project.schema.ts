@@ -1,8 +1,13 @@
-import { pgTable, varchar } from "drizzle-orm/pg-core"
+import { pgTable, unique, uuid, varchar } from "drizzle-orm/pg-core"
 import { id, timestamps } from "./shared/columns.schema"
 
-export const projects = pgTable("projects", {
-  ...id,
-  name: varchar({ length: 128 }).notNull(),
-  ...timestamps,
-})
+export const projects = pgTable(
+  "projects",
+  {
+    ...id,
+    organization_id: uuid().notNull(),
+    name: varchar({ length: 128 }).notNull(),
+    ...timestamps,
+  },
+  (table) => [unique("projects_organization_id_id_unique").on(table.organization_id, table.id)],
+)

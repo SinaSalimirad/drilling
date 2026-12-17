@@ -45,7 +45,13 @@ export const modules = [
   "Administration",
 ] as const
 export type Module = (typeof modules)[number]
-export const views = ["Daily report", "Mud properties", "Trends", "Well schematic"] as const
+export const views = [
+  "Daily report",
+  "Mud properties",
+  "Trends",
+  "Well schematic",
+  "Inventory",
+] as const
 export type View = (typeof views)[number]
 export type DialogName =
   | "Search commands"
@@ -68,7 +74,7 @@ export type Group = { label: string; commands: Command[] }
 
 export function commandGroups(state: {
   view: View
-  hasReport: boolean
+  hasPreview: boolean
   explorer: boolean
   inspector: boolean
   toggleExplorer: () => void
@@ -108,8 +114,8 @@ export function commandGroups(state: {
     run: () => requestAnimationFrame(() => window.print()),
     disabled: !state.canPrint
       ? "Print permission required"
-      : !state.hasReport
-        ? "No report for this context"
+      : !state.hasPreview
+        ? "No data for this context"
         : undefined,
   }
   const panels = group(
@@ -141,7 +147,7 @@ export function commandGroups(state: {
       panels,
     ],
     Data: [
-      group("Project data", open, details, unavailable("Inventory", Boxes)),
+      group("Project data", open, details, view("Inventory", Boxes)),
       group("Records", report, properties, unavailable("History", History)),
       panels,
     ],

@@ -75,7 +75,7 @@ export function useContextSelection() {
     setDay,
     select,
     shift,
-    hasReport: well === projects[0].wells[0] && day === previewDay,
+    hasPreview: well === projects[0].wells[0] && day === previewDay,
     reset: () => {
       select(projects[0])
       setDay(previewDay)
@@ -116,7 +116,13 @@ function Selector({
   )
 }
 
-export function ContextBar({ selection }: { selection: Selection }) {
+export function ContextBar({
+  selection,
+  showWellbore,
+}: {
+  selection: Selection
+  showWellbore: boolean
+}) {
   const { project, well, bore, select, day, setDay, shift } = selection
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/60 px-4 py-2 font-medium">
@@ -134,13 +140,15 @@ export function ContextBar({ selection }: { selection: Selection }) {
         value={well.name}
         change={(i) => select(project, project.wells[i])}
       />
-      <Selector
-        icon={GitBranch}
-        label="Wellbore"
-        options={well.bores}
-        value={bore}
-        change={(i) => select(project, well, well.bores[i])}
-      />
+      {showWellbore && (
+        <Selector
+          icon={GitBranch}
+          label="Wellbore"
+          options={well.bores}
+          value={bore}
+          change={(i) => select(project, well, well.bores[i])}
+        />
+      )}
       <div className="flex items-center gap-1 sm:ml-auto">
         <Button aria-label="Previous day" title="Previous day" onClick={() => shift(-1)}>
           <ChevronLeft size={17} />

@@ -1,0 +1,140 @@
+import {
+  createProjectProductSchema,
+  pageQuery,
+  priceHistorySchema,
+  priceUpdateSchema,
+  productPageSchema,
+  projectProductSchema,
+  restoreInventorySchema,
+} from "@drilling/contracts/inventory"
+import { db, type Transaction } from "@drilling/db"
+import {
+  type Editor,
+  history,
+  type Resource,
+  readVersion,
+  recordVersion,
+} from "@drilling/db/history"
+import {
+  addProjectProduct,
+  listProjectProducts,
+  projectProduct,
+  setContractPrice,
+} from "@drilling/db/inventory"
+import type { z } from "zod"
+import { ApiError } from "../../errors"
+import { finishEdit, pagination, verifyEdit } from "./editing"
+
+export function listProducts(editor: Editor, query: z.infer<typeof pageQuery>) {
+  const page = pagination(pageQuery.parse(query))
+  return db.transaction(
+    async (tx) => {
+      const { rows, total } = await listProjectProducts(tx, editor, page)
+      return productPageSchema.parse({ ...page.info(total), data: rows })
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  )
+}
+
+async function productSnapshot(tx: Transaction, editor: Editor, id: string) {
+  const { rows } = await listProjectProducts(tx, editor, { limit: 1, offset: 0 }, id)
+  return projectProductSchema.parse(rows[0])
+}
+
+function samePrice(a: string | null, b: string | null) {
+  const normalize = (value: string | null) =>
+    value?.includes(".") ? value.replace(/0+$/, "").replace(/\.$/, "") : value
+  return normalize(a) === normalize(b)
+}
+
+export function changePrice(
+  editor: Editor,
+  id: string,
+  body: z.infer<typeof priceUpdateSchema> | z.infer<typeof restoreInventorySchema>,
+) {
+  const input =
+    "version_id" in body ? restoreInventorySchema.parse(body) : priceUpdateSchema.parse(body)
+  const target: Resource = { entity: "project_product", entity_id: id }
+  return db.transaction(async (tx) => {
+    const current = await projectProduct(tx, editor, id, true)
+    if (!current) throw new ApiError("RESOURCE_NOT_FOUND")
+    await verifyEdit(tx, editor, target, input, current.version)
+    let price: string | null
+    if ("version_id" in input) {
+      const source = await readVersion(tx, editor, target, input.version_id)
+      if (!source) throw new ApiError("RESOURCE_NOT_FOUND")
+      price = projectProductSchema.parse(source.snapshot).unit_price
+    } else {
+      price = input.unit_price
+    }
+    const changed = !samePrice(current.unit_price, price)
+    if (changed && !(await setContractPrice(tx, editor, id, current.version, price)))
+      throw new ApiError("VERSION_CONFLICT")
+    const snapshot = await productSnapshot(tx, editor, id)
+    if (changed)
+      await recordVersion(
+        tx,
+        editor,
+        target,
+        "version_id" in input ? "restore" : "update",
+        snapshot.version,
+        snapshot,
+      )
+    await finishEdit(tx, editor, target, input)
+    return snapshot
+  })
+}
+
+export function priceHistory(editor: Editor, id: string, query: z.infer<typeof pageQuery>) {
+  const page = pagination(pageQuery.parse(query))
+  return db.transaction(
+    async (tx) => {
+      const { rows } = await listProjectProducts(tx, editor, pageForOne, id)
+      if (!rows.length) throw new ApiError("RESOURCE_NOT_FOUND")
+      const { data, total } = await history(
+        tx,
+        editor,
+        { entity: "project_product", entity_id: id },
+        page,
+      )
+      return priceHistorySchema.parse({
+        ...page.info(total),
+        data: data.map((row) => ({
+          version_id: row.id,
+          actor_id: row.actor_id,
+          recorded_at: row.recorded_at.toISOString(),
+          operation: row.operation,
+          snapshot: row.snapshot,
+        })),
+      })
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  )
+}
+const pageForOne = { limit: 1, offset: 0 }
+
+export function createProjectProduct(
+  editor: Editor,
+  body: z.infer<typeof createProjectProductSchema>,
+) {
+  const { product, origin, unit_price } = createProjectProductSchema.parse(body)
+  return db.transaction(
+    async (tx) => {
+      const id = await addProjectProduct(tx, editor, product, {
+        origin,
+        unit_price: unit_price ?? null,
+      })
+      const snapshot = await productSnapshot(tx, editor, id)
+      await recordVersion(
+        tx,
+        editor,
+        { entity: "project_product", entity_id: id },
+        "create",
+        snapshot.version,
+        snapshot,
+      )
+      return snapshot
+    },
+    { isolationLevel: "read committed" },
+  )
+}

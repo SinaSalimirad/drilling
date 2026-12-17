@@ -1,0 +1,265 @@
+import { and, eq, isNull, ne, sql } from "drizzle-orm"
+import type { Transaction } from "../index"
+
+import { inventories, productMetaData, products, projects, wells } from "../schemas"
+
+import type { Page, ProjectScope } from "../types/scope.type"
+
+export { inspectStock } from "./inventory-stock"
+
+export async function findWell(
+  tx: Transaction,
+  scope: ProjectScope,
+  wellId: string,
+  write = false,
+) {
+  const query = tx
+    .select({ id: wells.id })
+    .from(wells)
+    .innerJoin(projects, eq(wells.project_id, projects.id))
+    .where(
+      and(
+        eq(wells.id, wellId),
+        eq(projects.id, scope.project_id),
+        eq(projects.organization_id, scope.organization_id),
+      ),
+    )
+  // Writers acquire this row first. Under READ COMMITTED later statements see prior commits.
+  const [well] = await (write ? query.for("update", { of: wells }) : query)
+  return well
+}
+
+export async function findMovement(tx: Transaction, scope: ProjectScope, id: string) {
+  const [row] = await tx
+    .select({ row: inventories })
+    .from(inventories)
+    .innerJoin(projects, eq(projects.id, inventories.project_id))
+    .where(
+      and(
+        eq(projects.organization_id, scope.organization_id),
+        eq(projects.id, scope.project_id),
+        eq(inventories.id, id),
+      ),
+    )
+  return row?.row
+}
+
+export async function differentSection(
+  tx: Transaction,
+  wellId: string,
+  day: string,
+  sectionId: string,
+) {
+  const [other] = await tx
+    .select({ id: inventories.id })
+    .from(inventories)
+    .where(
+      and(
+        eq(inventories.well_id, wellId),
+        eq(inventories.operational_date, day),
+        isNull(inventories.deleted_at),
+        ne(inventories.section_id, sectionId),
+      ),
+    )
+    .limit(1)
+  return Boolean(other)
+}
+
+export async function insertMovement(tx: Transaction, input: typeof inventories.$inferInsert) {
+  const [row] = await tx.insert(inventories).values(input).returning()
+  return row
+}
+
+export type MovementRow = typeof inventories.$inferSelect
+type Changes = Pick<
+  MovementRow,
+  "initial" | "used" | "received" | "returned" | "deleted_at" | "deleted_by"
+>
+export async function changeMovement(tx: Transaction, row: MovementRow, changes: Changes) {
+  const [saved] = await tx
+    .update(inventories)
+    .set({ ...changes, version: row.version + 1 })
+    .where(
+      and(
+        eq(inventories.id, row.id),
+        eq(inventories.project_id, row.project_id),
+        eq(inventories.version, row.version),
+      ),
+    )
+    .returning()
+  return saved
+}
+
+export async function projectProduct(
+  tx: Transaction,
+  scope: ProjectScope,
+  id: string,
+  write = false,
+) {
+  const query = tx
+    .select({ metadata: productMetaData })
+    .from(productMetaData)
+    .innerJoin(projects, eq(productMetaData.project_id, projects.id))
+    .where(
+      and(
+        eq(productMetaData.id, id),
+        eq(projects.id, scope.project_id),
+        eq(projects.organization_id, scope.organization_id),
+      ),
+    )
+  const [result] = await (write
+    ? query.for("update", { of: productMetaData })
+    : query.for("share", { of: productMetaData }))
+  return result?.metadata
+}
+
+// Filter the displayed rows by exact date first. The lateral aggregate reads only
+// earlier or same-day movements of the same well and project product.
+export async function inventorySheet(
+  tx: Transaction,
+  scope: ProjectScope,
+  wellId: string,
+  day: string,
+  page: Page,
+  id?: string,
+) {
+  const filter = sql`i.well_id=${wellId} AND i.project_id=${scope.project_id}
+   AND i.operational_date=${day}::date AND i.deleted_at IS NULL
+   AND EXISTS(SELECT FROM projects WHERE id=i.project_id AND organization_id=${scope.organization_id})
+   ${id ? sql`AND i.id=${id}` : sql.empty()}`
+  const result = await tx.execute(sql`
+  WITH displayed AS (
+    SELECT i.*, p.name AS product_name, p.unit, p.size, m.unit_price, m.version AS price_version
+    FROM inventory i
+    JOIN products_meta_data m ON m.id=i.project_product_id AND m.project_id=i.project_id
+    JOIN products p ON p.id=m.product_id
+    WHERE ${filter}
+    ORDER BY p.name,i.id LIMIT ${page.limit} OFFSET ${page.offset}
+  )
+  SELECT d.id,d.well_id,d.project_product_id,d.section_id,d.version,
+    to_char(d.operational_date,'YYYY-MM-DD') AS operational_date,
+    d.product_name,d.unit,d.size::float8 AS size,d.unit_price::text AS unit_price,d.price_version,
+    d.initial,d.received AS daily_received,d.used AS daily_used,d.returned AS daily_returned,
+    t.initial_stock::float8 AS initial_stock,t.section_used::float8 AS section_used,
+    t.monthly_received::float8 AS monthly_received,t.monthly_used::float8 AS monthly_used,
+    t.cumulative_received::float8 AS cumulative_received,t.cumulative_used::float8 AS cumulative_used,
+    t.cumulative_returned::float8 AS cumulative_returned,
+    (t.initial_stock+t.cumulative_received-t.cumulative_used-t.cumulative_returned)::float8 AS final_stock
+  FROM displayed d
+  CROSS JOIN LATERAL (
+    SELECT sum(h.initial) AS initial_stock,
+      sum(h.used) FILTER (WHERE h.section_id=d.section_id) AS section_used,
+      sum(h.received) FILTER (WHERE h.operational_date>=date_trunc('month',d.operational_date::timestamp)) AS monthly_received,
+      sum(h.used) FILTER (WHERE h.operational_date>=date_trunc('month',d.operational_date::timestamp)) AS monthly_used,
+      sum(h.received) AS cumulative_received,sum(h.used) AS cumulative_used,sum(h.returned) AS cumulative_returned
+    FROM inventory h
+    WHERE h.well_id=d.well_id AND h.project_product_id=d.project_product_id
+      AND h.operational_date<=d.operational_date AND h.deleted_at IS NULL
+  ) t
+  ORDER BY d.product_name,d.id
+ `)
+  const count = await tx.execute<{ total: number }>(
+    sql`SELECT count(*)::int AS total FROM inventory i WHERE ${filter}`,
+  )
+  return { rows: result.rows, total: count.rows[0].total }
+}
+
+export async function listProjectProducts(
+  tx: Transaction,
+  scope: ProjectScope,
+  page: Page,
+  id?: string,
+) {
+  const filter = and(
+    eq(productMetaData.organization_id, scope.organization_id),
+    eq(productMetaData.project_id, scope.project_id),
+    id ? eq(productMetaData.id, id) : undefined,
+  )
+  const query = tx
+    .select({
+      id: productMetaData.id,
+      product_id: productMetaData.product_id,
+      unit_price: productMetaData.unit_price,
+      version: productMetaData.version,
+      origin: productMetaData.origin,
+      product: {
+        name: products.name,
+        unit: products.unit,
+        size: products.size,
+        specific_gravity: products.specific_gravity,
+      },
+    })
+    .from(productMetaData)
+    .innerJoin(products, eq(products.id, productMetaData.product_id))
+    .where(filter)
+  const rows = await query
+    .orderBy(products.name, productMetaData.id)
+    .limit(page.limit)
+    .offset(page.offset)
+  const total = await tx.$count(productMetaData, filter)
+  return { rows, total }
+}
+
+export async function setContractPrice(
+  tx: Transaction,
+  scope: ProjectScope,
+  id: string,
+  version: number,
+  price: string | null,
+) {
+  const [updated] = await tx
+    .update(productMetaData)
+    .set({ unit_price: price, version: version + 1 })
+    .where(
+      and(
+        eq(productMetaData.id, id),
+        eq(productMetaData.project_id, scope.project_id),
+        eq(productMetaData.version, version),
+      ),
+    )
+    .returning({ id: productMetaData.id })
+  return updated
+}
+
+type CatalogProduct = Pick<
+  typeof products.$inferInsert,
+  "name" | "unit" | "size" | "specific_gravity"
+>
+type Contract = Pick<typeof productMetaData.$inferInsert, "origin" | "unit_price">
+
+export async function addProjectProduct(
+  tx: Transaction,
+  scope: ProjectScope,
+  product: CatalogProduct,
+  contract: Contract,
+) {
+  const { organization_id, project_id } = scope
+  // A concurrent project may have inserted the same catalog item. Read the
+  // winning identity in a fresh READ COMMITTED statement without updating it.
+  const [created] = await tx
+    .insert(products)
+    .values({ ...product, organization_id })
+    .onConflictDoNothing()
+    .returning({ id: products.id })
+  const [item] = created
+    ? [created]
+    : await tx
+        .select({ id: products.id })
+        .from(products)
+        .where(
+          and(
+            eq(products.organization_id, organization_id),
+            sql`lower(${products.name})=lower(${product.name})`,
+            eq(products.unit, product.unit),
+            eq(products.size, product.size),
+            product.specific_gravity == null
+              ? isNull(products.specific_gravity)
+              : eq(products.specific_gravity, product.specific_gravity),
+          ),
+        )
+  const [result] = await tx
+    .insert(productMetaData)
+    .values({ ...contract, organization_id, project_id, product_id: item.id })
+    .returning({ id: productMetaData.id })
+  return result.id
+}

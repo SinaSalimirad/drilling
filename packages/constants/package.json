@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./well": "./src/well.constant.ts",
-    "./rig": "./src/rig.constant.ts"
+    "./rig": "./src/rig.constant.ts",
+    "./product": "./src/product.constant.ts"
   }
 }

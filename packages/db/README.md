@@ -9,4 +9,4 @@ Server code imports `db` and `closeDb` from `@drilling/db`. Browser code can imp
 
 Each rig and well belongs to one project. Multiple wells may refer to the same rig within that project. The nullable reference records the current assignment only. Water depth is optional for offshore rigs and must be NULL for other rigs. Its unit is still undecided.
 
-The current schemas define storage only. Inventory has no product or report association yet. Before enabling business writes, implement the applicable versioning, locking and audit requirements in [the database design](../../docs/architecture/04-database-design.md).
+Inventory links each active well, project product and operational date to a section of that well. See the [local Inventory API](../../apps/api/INVENTORY.md) for the contract, edit flow and migration considerations.

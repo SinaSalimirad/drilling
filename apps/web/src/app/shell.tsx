@@ -66,7 +66,7 @@ export function Shell({
   const groups = commandGroups({
     view,
     show,
-    hasReport: selection.hasReport,
+    hasPreview: selection.hasPreview,
     explorer,
     inspector,
     toggleExplorer,
@@ -88,7 +88,8 @@ export function Shell({
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if (dialog) return
+      if (dialog || (event.target instanceof Element && event.target.closest('[role="dialog"]')))
+        return
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")
         open("Search commands")
       else if (event.ctrlKey && event.key === "F1")
@@ -118,7 +119,7 @@ export function Shell({
         layout={layout}
         setLayout={setLayout}
       />
-      <ContextBar selection={selection} />
+      <ContextBar selection={selection} showWellbore={view !== "Inventory"} />
       <div className="relative flex min-h-40 flex-1">
         {explorer ? (
           <aside aria-label="Project Explorer" className="side-panel left-0 w-56 border-r">
@@ -180,7 +181,9 @@ export function Shell({
           <Ruler />
           Oilfield
         </span>
-        <span>Read-only preview</span>
+        <span>
+          {view === "Inventory" ? "Local preview · Resets on refresh" : "Read-only preview"}
+        </span>
       </footer>
       {dialog && (
         <Suspense fallback={null}>

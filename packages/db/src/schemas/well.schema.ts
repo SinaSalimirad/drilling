@@ -1,5 +1,5 @@
 import { WELL_DESIGNATIONS, WELL_TYPES } from "@drilling/constants/well"
-import { foreignKey, pgEnum, pgTable, uuid, varchar } from "drizzle-orm/pg-core"
+import { foreignKey, pgEnum, pgTable, unique, uuid, varchar } from "drizzle-orm/pg-core"
 import { projects } from "./project.schema"
 import { rigs } from "./rig.schema"
 import { id, timestamps } from "./shared/columns.schema"
@@ -21,6 +21,7 @@ export const wells = pgTable(
     ...timestamps,
   },
   (table) => [
+    unique("wells_project_id_id_unique").on(table.project_id, table.id),
     foreignKey({
       name: "wells_project_rig_fk",
       columns: [table.project_id, table.rig_id],

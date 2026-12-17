@@ -1,5 +1,6 @@
 import { Button } from "@drilling/ui/components/button"
 import { DropdownMenu, MenuItem } from "@drilling/ui/components/dropdown-menu"
+import { cn } from "@drilling/ui/lib/utils"
 import {
   ArrowLeft,
   ChartNoAxesCombined,
@@ -12,10 +13,13 @@ import {
   PanelRight,
   Table2,
 } from "lucide-react"
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
+import type { InventoryRow } from "../features/inventory"
 import type { View } from "./commands"
 import { displayDay, type Selection } from "./context"
 import { Schematic } from "./schematic"
+
+const Inventory = lazy(() => import("../features/inventory"))
 
 const times = ["00:00", "06:00", "12:00", "18:00"]
 const readings = [
@@ -190,10 +194,18 @@ export function Workspace({
 }) {
   const report = view === "Daily report"
   const diagram = view === "Well schematic"
-  const { hasReport, bore, well, day } = selection
+  const [inventoryRows, setInventoryRows] = useState<InventoryRow[]>()
+  const inventory = view === "Inventory"
+  const { hasPreview, bore, well, day } = selection
   return (
-    <main id="workspace" className="min-w-0 flex-1 overflow-auto p-4 @container lg:p-6">
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+    <main
+      id="workspace"
+      className={cn(
+        "min-w-0 flex-1 overflow-auto p-4 @container lg:p-6",
+        inventory && "flex flex-col",
+      )}
+    >
+      <div className="mb-5 flex shrink-0 flex-wrap items-center gap-3">
         {!report && (
           <Button aria-label="Back to daily report" onClick={() => show("Daily report")}>
             <ArrowLeft size={18} />
@@ -209,7 +221,7 @@ export function Workspace({
             </span>
           </div>
           <div className="mt-1 text-muted-foreground">
-            {well.name}　/　{bore}　/　{displayDay(day)}
+            {well.name}　/　{inventory ? "All wellbores" : bore}　/　{displayDay(day)}
           </div>
         </div>
         <Button
@@ -221,7 +233,16 @@ export function Workspace({
           Inspector
         </Button>
       </div>
-      {!hasReport ? (
+      {inventory ? (
+        <Suspense fallback={<p>Loading inventory…</p>}>
+          <Inventory
+            rows={inventoryRows}
+            onChange={setInventoryRows}
+            hasPreview={hasPreview}
+            reset={selection.reset}
+          />
+        </Suspense>
+      ) : !hasPreview ? (
         <section className="panel grid justify-items-center gap-4 p-12 text-center">
           <FileSearch size={30} />
           <p>
