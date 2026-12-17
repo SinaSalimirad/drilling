@@ -67,16 +67,17 @@ svg.lucide {
 .tree-row:hover {
   background: var(--muted);
 }
-.module[aria-current] {
+.module[data-active] {
   color: var(--primary);
   font-weight: 600;
 }
-.module[aria-current]::after {
+.module[data-slot="tabs-indicator"]::after {
+  opacity: 1;
   content: "";
   position: absolute;
   inset: auto 12px 0;
   height: 3px;
-  background: currentColor;
+  background: var(--primary);
   border-radius: 4px 4px 0 0;
 }
 .ribbon {

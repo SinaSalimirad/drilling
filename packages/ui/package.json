@@ -13,11 +13,14 @@
     "react-dom": "^19"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.5.1",
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/nunito-sans": "^5.3.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cn": "^0.5.2",
     "lucide-react": "^1.92.0",
+    "motion": "^15.0.3",
     "shadcn": "^4.24.1",
     "tailwind-merge": "^3.7.3",
     "tw-animate-css": "^1.5.0"

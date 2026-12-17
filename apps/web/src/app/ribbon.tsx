@@ -1,5 +1,6 @@
 import { Button } from "@drilling/ui/components/button"
 import { DropdownMenu, MenuItem } from "@drilling/ui/components/dropdown-menu"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@drilling/ui/components/tabs"
 import { ChevronDown, ChevronUp, Ellipsis, Rows2 } from "lucide-react"
 import { useLayoutEffect, useRef, useState } from "react"
 import { type Command, type Group, type Module, modules } from "./commands"
@@ -86,6 +87,10 @@ function Toolbar({ groups, compact }: { groups: Group[]; compact: boolean }) {
   )
 }
 
+function revealActiveTab(tab: HTMLElement | null) {
+  tab?.scrollIntoView({ block: "nearest", inline: "nearest" })
+}
+
 export function Ribbon({
   active,
   select,
@@ -101,40 +106,36 @@ export function Ribbon({
 }) {
   const collapsed = layout === "Collapsed"
   return (
-    <>
+    <Tabs
+      value={active}
+      className="shrink-0 gap-0"
+      onValueChange={(value) => {
+        const tab = modules.find((tab) => tab === value)
+        if (tab) select(tab)
+      }}
+    >
       <div className="flex h-10 shrink-0 items-center justify-between border-b bg-card px-3">
         <nav aria-label="Modules" className="flex h-full overflow-x-auto scrollbar-none">
-          {modules.map((tab, index) => (
-            <button
-              type="button"
-              className="module"
-              aria-current={tab === active ? "page" : undefined}
-              key={tab}
-              onClick={() => {
-                select(tab)
-                if (collapsed) setLayout("Expanded")
-              }}
-              onKeyDown={(event) => {
-                const next =
-                  event.key === "ArrowRight"
-                    ? index + 1
-                    : event.key === "ArrowLeft"
-                      ? index - 1
-                      : event.key === "Home"
-                        ? 0
-                        : event.key === "End"
-                          ? modules.length - 1
-                          : undefined
-                if (next === undefined) return
-                event.preventDefault()
-                event.currentTarget.parentElement
-                  ?.querySelectorAll("button")
-                  [(next + modules.length) % modules.length]?.focus()
-              }}
-            >
-              {tab}
-            </button>
-          ))}
+          <TabsList
+            aria-label="Modules"
+            variant="line"
+            className="shrink-0 gap-0 p-0 group-data-horizontal/tabs:h-full"
+            transition={{ type: "tween", duration: 0.2, ease: "easeOut" }}
+          >
+            {modules.map((tab) => (
+              <TabsTrigger
+                key={tab}
+                ref={tab === active ? revealActiveTab : undefined}
+                value={tab}
+                className="module h-full flex-none rounded-none border-0 text-[13px] text-foreground"
+                onClick={() => {
+                  if (collapsed) setLayout("Expanded")
+                }}
+              >
+                {tab}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </nav>
         <div className="flex shrink-0 items-center pl-2">
           <DropdownMenu
@@ -165,7 +166,11 @@ export function Ribbon({
           </Button>
         </div>
       </div>
-      {!collapsed && <Toolbar groups={groups} compact={layout === "Compact"} />}
-    </>
+      {!collapsed && (
+        <TabsContent value={active} render={<div />} className="text-[13px]">
+          <Toolbar groups={groups} compact={layout === "Compact"} />
+        </TabsContent>
+      )}
+    </Tabs>
   )
 }
