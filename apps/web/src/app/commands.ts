@@ -235,7 +235,7 @@ export function commandGroups(state: {
 }
 
 function geometryGroups(w: WellboreWorkspace): Group[] {
-  const missing = !w.bore ? "Select or create a wellbore" : undefined
+  const missing = !w.ready || !w.bore ? "Select or create a wellbore" : undefined
   const readOnly = !w.editable ? "Select an owned section" : undefined
   return [
     {
@@ -251,7 +251,11 @@ function geometryGroups(w: WellboreWorkspace): Group[] {
         {
           label: "New wellbore",
           icon: FilePlus2,
-          disabled: w.bore ? "Root already exists" : !w.well ? "Select a well" : undefined,
+          disabled: w.bore
+            ? "Root already exists"
+            : !w.well || !w.ready
+              ? "Select a well"
+              : undefined,
           run: () => w.edit("New wellbore"),
         },
         {
@@ -274,10 +278,16 @@ function geometryGroups(w: WellboreWorkspace): Group[] {
         },
         { label: "Remove", icon: Trash2, disabled: readOnly, run: () => w.edit("Remove section") },
         {
+          label: "Rename",
+          icon: Pencil,
+          disabled: w.saved && w.ready ? undefined : "Select a saved wellbore",
+          run: () => w.edit("Rename wellbore"),
+        },
+        {
           label: "History",
           icon: History,
-          disabled: "Version history unavailable in local drafts",
-          run: () => {},
+          disabled: w.saved && w.ready ? undefined : "Select a saved wellbore",
+          run: () => w.edit("Wellbore history"),
         },
       ],
     },

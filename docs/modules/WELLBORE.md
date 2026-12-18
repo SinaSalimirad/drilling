@@ -4,8 +4,17 @@
 
 Wellbores own path identity, parentage, continuous kickoff MD, name and operational status.
 A well belongs to a project within an organization. All routes resolve the well through that chain
-before accessing wellbores. The API returns engineering records and stable identities. The web
-workspace remains a local prototype and does not save to these endpoints.
+before accessing wellbores. The API returns engineering records and stable identities. The [Geometry workspace](../../apps/web/src/features/wellbore/wellbore-screen.tsx)
+loads the configured project and wells via `/inventory-wells`. It loads all hierarchy pages
+before enabling creation. **New wellbore** creates the root and **New sidetrack** adds a child
+to the selected bore. Both require an explicit initial status.
+
+**Rename** acquires a lease, checks the current version and renews the lease while the dialog
+is open. **History → View tree** reads the hierarchy at the exact recorded timestamp.
+**Restore** requires confirmation and obtains a lease before restoring the selected name.
+Refresh after a conflict. The **South Field · Sample** option uses separate in-memory data.
+Section edits for all wells are local drafts cleared on reload. No geometry is submitted to
+Inventory or to the wellbore API.
 
 | Decision | Approved direction and implementation boundary |
 | --- | --- |

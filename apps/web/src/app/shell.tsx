@@ -43,7 +43,7 @@ export function Shell({
   canPrint: boolean
 }) {
   const geometry = active === "Geometry"
-  const studio = useWellbore()
+  const studio = useWellbore(geometry)
   const selection = useContextSelection()
   const [layout, setLayout] = useState<Layout>("Expanded")
   const [explorer, setExplorer] = useState(() => window.innerWidth >= 1024)
@@ -197,7 +197,9 @@ export function Shell({
       <footer className="flex h-7.5 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t bg-card px-4 text-xs text-muted-foreground">
         {geometry ? (
           <>
-            <span>Local preview · {studio.bore?.name ?? "No bore selected"}</span>
+            <span>
+              {studio.demo ? "Sample" : "Wellbore"} · {studio.bore?.name ?? "No bore selected"}
+            </span>
             <span>MD · ft</span>
             <span>Diameter · in</span>
           </>

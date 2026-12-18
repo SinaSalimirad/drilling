@@ -7,7 +7,6 @@ import {
   inventoryPageSchema,
   inventoryRowSchema,
   inventorySectionsSchema,
-  inventoryWellsSchema,
   leaseResponseSchema,
   type Movements,
 } from "@drilling/contracts/inventory"
@@ -20,14 +19,7 @@ export function inventoryError(error: unknown) {
     : "Could not verify the inventory response. Refresh before trying again."
 }
 
-export async function listWells(page: number, signal: AbortSignal) {
-  const { data, error } = await api["inventory-wells"].get({
-    query: { page: String(page), page_size: "100" },
-    fetch: { signal },
-  })
-  if (error) throw error.value
-  return inventoryWellsSchema.parse(data)
-}
+export { listWells } from "../../lib/project-wells"
 
 export async function listInventory(
   wellId: string,

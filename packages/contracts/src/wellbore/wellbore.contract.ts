@@ -4,7 +4,7 @@ import { z } from "zod"
 import { versionInfo, writeGuardSchema } from "../editing.contract"
 import { pageInfo, pageQuery } from "../page.contract"
 
-export { pageQuery }
+export { pageQuery, WELLBORE_STATUSES }
 
 const name = z
   .string()

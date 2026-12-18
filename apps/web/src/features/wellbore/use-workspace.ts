@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { type Bore, type Draft, empty, lineage, type Section, sample } from "./geometry"
 
 export type Editor =
@@ -8,17 +9,56 @@ export type Editor =
   | "Edit section"
   | "Remove section"
   | "Reset sample"
-export function useWorkspace() {
-  const [project, setProject] = useState("sample")
-  const [well, setWell] = useState("sample")
+  | "Rename wellbore"
+  | "Wellbore history"
+export function useWorkspace(active: boolean) {
+  const [project, setProject] = useState("live")
+  const [selectedWell, setWell] = useState("")
+  const demo = project === "sample"
+  const catalogQuery = useQuery({
+    queryKey: ["inventory-wells", "wellbore-catalog"],
+    enabled: active && !demo,
+    queryFn: async ({ signal }) => (await import("./api")).catalog(signal),
+    retry: false,
+  })
+  const wells = catalogQuery.data?.wells ?? []
+  const firstWell = wells[0]?.id
+  useEffect(() => {
+    if (!demo && !selectedWell && firstWell) setWell(firstWell)
+  }, [demo, selectedWell, firstWell])
+  const current = wells.find((row) => row.id === selectedWell)
+  const well = demo ? selectedWell : (current?.id ?? "")
+  const tree = useQuery({
+    queryKey: ["wellbores", well],
+    enabled: active && !demo && !!well && !catalogQuery.isError,
+    queryFn: async ({ signal }) => (await import("./api")).hierarchy(well, signal),
+    retry: false,
+  })
+  const ready = demo || (!!well && tree.isSuccess && catalogQuery.isSuccess)
+
   const [drafts, setDrafts] = useState<Record<string, Draft>>({ sample })
   const draft = drafts[well] ?? empty
-  const { bores, sections, boreId, sectionId } = draft
+  const { sections, sectionId } = draft
+  const bores: Bore[] = demo
+    ? draft.bores
+    : (tree.data ?? []).map((row) => ({
+        id: row.id,
+        parent: row.parent_wellbore_id,
+        name: row.name,
+        kickoff: row.kickoff_md_ft,
+        shared: [],
+      }))
+  const boreId =
+    bores.find((b) => b.id === draft.boreId)?.id ?? bores.find((b) => b.parent === null)?.id ?? ""
+  const saved = demo ? undefined : tree.data?.find((row) => row.id === boreId)
   const bore = bores.find((b) => b.id === boreId)
   const path = lineage(bores, bore)
   const effective = sections.filter((s) => s.owner === boreId || bore?.shared.includes(s.id))
   const selected = effective.find((s) => s.id === sectionId)
   const [editor, edit] = useState<Editor | null>(null)
+  useEffect(() => {
+    if (!active) edit(null)
+  }, [active])
   const [collapsed, fold] = useState<string[]>([])
   const [closed, close] = useState<string[]>([])
   const [explorer, toggleExplorer] = useState(true)
@@ -31,9 +71,10 @@ export function useWorkspace() {
     move({ x: 0, y: 0, zoom: 1 })
   }
   function update(change: Partial<Draft>) {
-    setDrafts((prev) => ({ ...prev, [well]: { ...draft, ...change } }))
+    setDrafts((prev) => ({ ...prev, [well]: { ...(prev[well] ?? empty), ...change } }))
   }
   function context(projectId: string, wellId: string) {
+    edit(null)
     setProject(projectId)
     setWell(wellId)
     fold([])
@@ -77,6 +118,7 @@ export function useWorkspace() {
     )
   }
   function saveBore(item: Bore) {
+    if (!demo) return
     update({ bores: [...bores, item], boreId: item.id, sectionId: "" })
     close([])
     fold([])
@@ -95,13 +137,22 @@ export function useWorkspace() {
       update({
         sections: sections.filter((s) => s.id !== sectionId),
         sectionId: "",
-        bores: bores.map((b) => ({ ...b, shared: b.shared.filter((id) => id !== sectionId) })),
+        bores: draft.bores.map((b) => ({
+          ...b,
+          shared: b.shared.filter((id) => id !== sectionId),
+        })),
       })
     }
     edit(null)
   }
   return {
     project,
+    demo,
+    ready,
+    saved,
+    tree,
+    catalogQuery,
+    current,
     well,
     context,
     bores,

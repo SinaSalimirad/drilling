@@ -59,7 +59,9 @@ export function GeometryTable({ w }: { w: Workspace }) {
           <h1 className="truncate text-sm font-semibold">
             {bore?.name ?? "Wellbore"} <span className="text-muted-foreground">/ Geometry</span>
           </h1>
-          <p className="text-xs text-muted-foreground">Actual &amp; planned comparison</p>
+          <p className="text-xs text-muted-foreground">
+            Actual &amp; planned comparison {!w.demo && "· Local draft"}
+          </p>
         </div>
         <Button
           className="ml-auto bg-primary px-3 text-primary-foreground hover:bg-primary/90"
@@ -192,7 +194,8 @@ export function GeometryTable({ w }: { w: Workspace }) {
                 <TableRow>
                   <TableCell colSpan={8}>
                     <p className="p-5 text-muted-foreground">
-                      No sections yet. Add actual or planned geometry.
+                      No sections yet. Add actual or planned geometry.{" "}
+                      {!w.demo && "Sections are cleared on reload."}
                     </p>
                   </TableCell>
                 </TableRow>

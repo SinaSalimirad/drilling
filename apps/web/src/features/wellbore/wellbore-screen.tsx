@@ -1,5 +1,5 @@
 import { Button } from "@drilling/ui/components/button"
-import { useInfiniteQuery } from "@tanstack/react-query"
+
 import {
   ChevronDown,
   ChevronRight,
@@ -11,15 +11,12 @@ import {
   TowerControl,
 } from "lucide-react"
 import { useState } from "react"
-import { listProjects, listWells, projectError } from "../projects"
+import { message } from "./api"
+import { BoreDialog } from "./bore-dialog"
 import { GeometryDialog } from "./geometry-dialog"
 import { GeometryTable } from "./geometry-table"
 import { Schematic } from "./schematic"
 import type { Workspace } from "./use-workspace"
-
-function next(page: { page: number; total_pages: number }) {
-  return page.page < page.total_pages ? page.page + 1 : undefined
-}
 
 function Branches({ w, parent }: { w: Workspace; parent: string | null }) {
   return (
@@ -107,29 +104,16 @@ function Divider({
 export default function WellboreScreen({ w }: { w: Workspace }) {
   const [left, setLeft] = useState(16)
   const [right, setRight] = useState(30)
-  const projects = useInfiniteQuery({
-    queryKey: ["wellbore-projects"],
-    initialPageParam: 1,
-    queryFn: ({ signal, pageParam }) => listProjects(pageParam, signal),
-    getNextPageParam: next,
-    retry: false,
-  })
-  const demo = w.project === "sample"
-  const wells = useInfiniteQuery({
-    queryKey: ["wellbore-wells", w.project],
-    enabled: !demo,
-    initialPageParam: 1,
-    queryFn: ({ signal, pageParam }) => listWells(w.project, pageParam, signal),
-    getNextPageParam: next,
-    retry: false,
-  })
-  const rows = wells.data?.pages.flatMap((p) => p.data) ?? []
-  const name = demo
-    ? w.well === "sample"
-      ? "SF-024"
-      : "SF-025"
-    : rows.find((row) => row.id === w.well)?.name
-  const failed = projects.isError ? projects : wells.isError ? wells : null
+  const { demo, tree, catalogQuery } = w
+  const rows = demo ? [] : (catalogQuery.data?.wells ?? [])
+  const name = demo ? (w.well === "sample" ? "SF-024" : "SF-025") : w.current?.name
+  const failed = !demo && (catalogQuery.isError ? catalogQuery : tree.isError ? tree : null)
+  const pending = !demo && (catalogQuery.isPending || (!!w.well && tree.isPending))
+  const remoteDialog =
+    !demo &&
+    ["New wellbore", "New sidetrack", "Rename wellbore", "Wellbore history"].includes(
+      w.editor ?? "",
+    )
   return (
     <main id="workspace" className="flex min-w-0 flex-1 flex-col overflow-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/60 px-3 py-2 text-xs">
@@ -140,18 +124,9 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
           value={w.project}
           onChange={(e) => w.context(e.target.value, e.target.value === "sample" ? "sample" : "")}
         >
+          <option value="live">{catalogQuery.data?.project.name ?? "Configured project"}</option>
           <option value="sample">South Field · Sample</option>
-          {projects.data?.pages
-            .flatMap((p) => p.data)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · {p.id.slice(0, 8)}
-              </option>
-            ))}
         </select>
-        {projects.hasNextPage && (
-          <Button onClick={() => projects.fetchNextPage()}>More projects</Button>
-        )}
         <TowerControl size={16} />
         <select
           aria-label="Well"
@@ -167,7 +142,7 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             </>
           ) : (
             <option value="">
-              {wells.isPending ? "Loading…" : rows.length ? "Select well" : "No wells"}
+              {catalogQuery.isPending ? "Loading…" : rows.length ? "Select well" : "No wells"}
             </option>
           )}
           {rows.map((row) => (
@@ -176,7 +151,7 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             </option>
           ))}
         </select>
-        {wells.hasNextPage && <Button onClick={() => wells.fetchNextPage()}>More wells</Button>}
+
         <GitBranch size={16} />
         <select
           className="control max-w-48"
@@ -192,24 +167,52 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             </option>
           ))}
         </select>
-        {failed && (
+        {w.saved && (
+          <>
+            <span className="rounded border bg-card px-2 py-1 capitalize">
+              {w.saved.status} · v{w.saved.version}
+            </span>
+            {w.saved.kickoff_md_ft !== null && (
+              <span>KOP {w.saved.kickoff_md_ft} ft · Parent extent unverified</span>
+            )}
+          </>
+        )}
+        {!demo && (
           <Button
             className="control"
-            title={projectError(failed.error)}
-            onClick={() => failed.refetch()}
+            disabled={pending}
+            onClick={() => {
+              void catalogQuery.refetch()
+              if (w.well) void tree.refetch()
+            }}
           >
-            Catalog unavailable · Retry
+            Refresh
           </Button>
         )}
         <span className="ml-auto text-muted-foreground">
-          {demo ? "Sample data" : "Local draft"} · Cleared on reload
+          {demo ? "Sample · Cleared on reload" : "Sections are local · Cleared on reload"}
         </span>
       </div>
-      {!w.bore ? (
+      {failed ? (
+        <div className="m-auto p-6" role="alert">
+          {message(failed.error)}{" "}
+          <Button className="control" onClick={() => failed.refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : pending ? (
+        <p className="m-auto" role="status">
+          Loading wellbores…
+        </p>
+      ) : !w.bore ? (
         <div className="m-auto grid justify-items-center gap-3 p-8">
           <GitBranch size={26} className="text-primary" />
           <p>
-            {!name ? "Select a well to start a local draft." : `No local wellbores for ${name}`}
+            {!name
+              ? rows.length
+                ? "Select a well."
+                : "No wells in this project. Create one in Data → Well."
+              : `No wellbores for ${name}`}
           </p>
           {name && (
             <Button className="control" onClick={() => w.edit("New wellbore")}>
@@ -268,7 +271,7 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
           </div>
         </div>
       )}
-      {w.editor && <GeometryDialog w={w} />}
+      {w.editor && (remoteDialog ? <BoreDialog w={w} key={w.editor} /> : <GeometryDialog w={w} />)}
     </main>
   )
 }

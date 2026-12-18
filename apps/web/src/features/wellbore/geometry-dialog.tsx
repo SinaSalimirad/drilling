@@ -222,7 +222,7 @@ export function GeometryDialog({ w }: { w: Workspace }) {
             ) : null
           }
         </form.Subscribe>
-        {actions(dismiss, creatingBore ? "Create" : "Save section")}
+        {actions(dismiss, creatingBore ? "Create" : "Save locally")}
       </form>
     </Dialog>
   )
