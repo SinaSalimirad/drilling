@@ -1,74 +1,66 @@
-# Color UI
+# Color UI & Application Shell
 
-Daily Drilling & Mud Report (DDR/DMR) · Version 0.1 · Draft · Owner: Sina
+Daily Drilling & Mud Report (DDR/DMR) · Owner: Sina
 
-Design direction: **Stone / Graphite / Cobalt**
+Status: Owner-selected light-only, modern minimalist Ribbon direction. Current implementation and proposed visual refinements are distinguished below. This document does not authorize unrelated implementation or new dependencies.
 
-Web and Electron share one light appearance regardless of system preferences. Use Stone for the workspace, white for navigation and panels, Graphite for text, and Cobalt for interactions.
+## 1. Design direction
 
-## 1. Core palette
+- Desktop-first engineering workspace shared by web and Electron; responsive web layout.
+- Modern, premium, minimalist shadcn/ui appearance with Lucide icons, restrained motion, fine borders and minimal shadows.
+- Ribbon is the primary navigation and command surface, not a sidebar.
+- Data, engineering measurements and reports take priority over decoration.
+- Fixed light appearance; no dark mode, theme switcher or system-dependent theme.
 
-| Color | HEX | Role |
-| --- | --- | --- |
-| Stone | `#F2F1EE` | Light workspace foundation |
-| Graphite | `#25272B` | Headings, values and primary text |
-| Cobalt | `#2547C9` | Brand, primary actions, selection, links and focus |
+## 2. Application shell
 
-Use green, amber and red for semantic feedback only.
-
-## 2. Visual principles
-
-- **Data-first:** engineering measurements, reports, and tables have priority over decorative elements.
-- **Quiet workspace:** Stone and neutral surfaces occupy most of the interface. Use Cobalt sparingly to indicate actionable or selected elements.
-- **Flat surfaces:** solid backgrounds, fine borders, minimal shadows; no decorative gradients, glowing effects, or tinted glass panels.
-- **Consistent hierarchy:** Graphite for headings and values; derived gray for labels, descriptions and units.
-- **Functional color:** do not use color alone for report state, validation, engineering limits or chart series.
-- **Shared appearance:** web and Electron use the same light palette.
-
-## 3. Foundation and interaction tokens
-
-| Token (CSS variable) | Light | Purpose |
-| --- | --- | --- |
-| `--background` | `#F2F1EE` | Main canvas |
-| `--foreground` | `#25272B` | Primary text |
-| `--card`, `--popover` | `#FFFFFF` | Cards, forms, dialogs, menus |
-| `--card-foreground`, `--popover-foreground` | `#25272B` | Text on raised surfaces |
-| `--muted` | `#EAE9E6` | Table headers, quiet sections |
-| `--muted-foreground` | `#626466` | Secondary labels and text |
-| `--border` | `#D9D9D7` | Decorative separators |
-| `--input` | `#818283` | Visible input/control boundaries |
-| `--primary` | `#2547C9` | Main action |
-| `--primary-foreground` | `#FFFFFF` | Main action text |
-| `--primary-hover` | `#2241B9` | Main action hover |
-| `--primary-active` | `#1E39A1` | Main action pressed |
-| `--secondary` | `#EAE9E6` | Secondary actions |
-| `--secondary-foreground` | `#25272B` | Secondary action text |
-| `--accent` | `#E9EDFA` | Selected rows, tinted interaction surfaces |
-| `--accent-foreground` | `#2547C9` | Text on accent surfaces |
-| `--ring` | `#2547C9` | Keyboard focus indicator |
-| `--overlay` | `rgb(0 0 0 / 42%)` | Modal backdrop |
-
-Use `--primary` for actions and `--accent` for subtle selection backgrounds. Use `--input` for boundaries that identify controls.
-
-### Navigation tokens
-
-Use a white sidebar with a neutral hover surface. Mark the active route with Cobalt fill, white text and `aria-current="page"`.
-
-| Token | Value |
+| Region | Responsibility |
 | --- | --- |
-| `--sidebar` | `#FFFFFF` |
-| `--sidebar-foreground` | `#25272B` |
-| `--sidebar-muted` | `#626466` |
-| `--sidebar-border` | `#D9D9D7` |
-| `--sidebar-primary` | `#2547C9` |
-| `--sidebar-primary-foreground` | `#FFFFFF` |
-| `--sidebar-accent` | `#EAE9E6` |
-| `--sidebar-accent-foreground` | `#25272B` |
-| `--sidebar-ring` | `#2547C9` |
+| Header | Application identity, command search, profile and global actions |
+| Ribbon tabs | Home, Data, Mud, Geometry, Equipment, Calculations, Reports, Administration |
+| Contextual ribbon | Related command groups with icon and concise label |
+| Context controls | Relevant project, well, wellbore and operational date |
+| Workspace | Feature-owned screens, tables, forms and engineering views |
+| Project Explorer | Optional hierarchy panel, not primary navigation |
+| Inspector | Optional contextual details panel |
+| Status bar | Actual context, connection, units and relevant view state |
 
-## 4. Semantic colors
+Use only the context dimensions relevant to the feature: Inventory and Daily Report are well-scoped; do not make wellbore selection mandatory for them. Do not present placeholder context or connectivity as real operational state.
 
-These are functional exceptions to the three-color brand palette. Use a foreground/background pair, an icon where appropriate, and a written status. Do not equate an increase/decrease in a mud measurement with a good/bad outcome unless an engineering rule determines that outcome.
+### Ribbon behavior
+
+- Expanded, Compact and Collapsed layouts; preserve access to tabs and commands.
+- Group related commands, separate groups with quiet dividers, and indicate the active tab and selected command.
+- Move groups that do not fit into a More menu. Keep labels accessible in compact mode.
+- Current shortcuts: Ctrl+K command search, Ctrl+F1 ribbon toggle, Alt+E Explorer, Alt+I Inspector. Avoid intercepting normal form editing shortcuts.
+- Commands must respect context, availability and permissions. Explain unavailable actions; UI visibility is not authorization.
+- Reuse the shell command definitions rather than duplicating behavior across toolbar and search.
+- Keep feature business logic outside the shell. Routing remains governed by document 03.
+
+Current references: [shell.tsx](../../apps/web/src/app/shell.tsx), [ribbon.tsx](../../apps/web/src/app/ribbon.tsx), [commands.ts](../../apps/web/src/app/commands.ts). Some commands, context and engineering views are still previews; their presence does not imply completed functionality.
+
+## 3. Palette and design tokens
+
+The new visual direction favors cool neutral surfaces, white panels, navy/slate text and restrained blue accents. Exact replacement colors are **proposed, not finalized**. The current stylesheet still implements the previous Stone / Graphite / Cobalt palette.
+
+| Semantic role | Current implementation | Proposed target |
+| --- | --- | --- |
+| Background | `#F2F1EE` | `#F8FAFC` |
+| Card / popover | `#FFFFFF` | `#FFFFFF` |
+| Foreground | `#25272B` | `#0F172A` |
+| Primary | `#2547C9` | `#1455B8` |
+| Border | `#D9D9D7` | `#E2E8F0` |
+| Muted foreground | `#626466` | `#64748B` |
+
+The source of truth for currently rendered colors is [tokens.css](../../packages/ui/src/styles/tokens.css). Do not treat the proposed target as permission to change CSS. Validate supporting hover, pressed, accent, input and focus colors together before adopting a replacement palette. In particular, decorative borders are not necessarily sufficient control boundaries.
+
+Use semantic CSS variables (`--background`, `--foreground`, `--card`, `--primary`, `--muted`, `--border`, `--input`, `--ring`, etc.) rather than hard-coded feature colors. Existing sidebar tokens may support auxiliary panels; they do not prescribe sidebar navigation.
+
+### Typography and density
+
+Geist Sans is the current font direction. Prefer tabular numerals, right-aligned numeric columns, explicit units and readable compact labels. Proposed spacing scale: 4, 8, 12, 16, 24, 32 px; proposed radius range: 6–10 px. These are reviewable design defaults, not fixed component dimensions. Avoid excessive cards, large decorative headings and unnecessary whitespace in dense engineering screens.
+
+## 4. Semantic feedback
 
 | Meaning | Light foreground / background |
 | --- | --- |
@@ -78,133 +70,48 @@ These are functional exceptions to the three-color brand palette. Use a foregrou
 | Information | `#2547C9` / `#E9EDFA` |
 | Neutral | `#626466` / `#EAE9E6` |
 
-Suggested report mapping (confirm with the reporting workflow): Draft = Neutral; Submitted = Information; Approved = Success; Needs review = Warning; Rejected = Error. The mockup uses green for Submitted; this specification proposes blue for submission and reserves green for approval or confirmed success. If submission itself is the final successful state, green may be appropriate instead.
+These are current semantic color pairs, subject to contrast review with the new palette. Use text and icons in addition to color. Do not infer engineering limits, report approval states or lifecycle rules from color. Daily reports remain editable according to document 04; Recap finalization is a separate domain boundary.
 
-## 5. Component color rules
+## 5. Component and interaction rules
 
-| Component | Color behavior |
+- Use shared shadcn/ui-style primitives in packages/ui; keep feature composition in the owning feature.
+- Primary actions use primary tokens; secondary actions use neutral or outline treatments. Destructive confirmation uses destructive tokens.
+- Tables use quiet grouped headers, readable row separators, consistent numeric alignment and explicit units. Preserve context when scrolling; pin columns only where useful.
+- Inventory uses a combined table with grouped daily and cumulative columns and dialog-based editing with explicit Save/Cancel. Do not reintroduce inline cell editing. Derived totals are read-only. Exact inventory fields and operational rules remain governed by the module documentation and approved domain decisions.
+- Forms use TanStack Form under document 03. Show field errors near inputs and preserve unsaved input when a recoverable save fails.
+- Dialogs have accessible names, focus management, explicit cancellation and clear pending/error states. Do not show a save as successful before server confirmation.
+- Distinguish loading, empty, missing, zero, error, disabled, locked and historical read-only states where applicable. Do not invent measurements or carry-forward exceptions. Follow documents 04–07 and 10.
+- Use subtle purposeful transitions for feedback and orientation; suggested duration 100–250 ms. Respect reduced-motion preferences. Avoid decorative animation in engineering tables.
+
+## 6. Engineering visualization
+
+Use primary for a single main series, neutral axes and gridlines, explicit units and accurate plotted values. For multiple series, combine distinct colors, line styles, markers and labels. Threshold colors require approved engineering rules. Use semantic chart tokens; do not assign formation, casing or fluid colors without a domain legend. Three.js / React Three Fiber views should use shared background and selection tokens. Chart library and domain-specific legends remain open.
+
+## 7. Implementation
+
+- Shared light tokens live in packages/ui/src/styles/tokens.css; use the existing Tailwind CSS v4 semantic mappings and shared UI primitives.
+- Keep `color-scheme: only light`. Future Electron integration should reuse the web renderer and set its native appearance to light.
+- Keep shell composition in apps/web/src/app and domain UI in features. Follow document 03 for placement and routing.
+- Reuse existing dependencies and components. No new UI framework, animation library or generic component engine without owner approval.
+- Do not change runtime code solely to synchronize this document. Implement visual changes incrementally when authorized.
+
+## 8. Accessibility and verification
+
+Target WCAG AA: 4.5:1 ordinary text, 3:1 large text and required non-text indicators. Verify focus visibility, keyboard navigation, dialogs, overflow menus, compact layouts, table readability, semantic states and chart labels. Respect reduced motion. Check actual rendered components rather than assuming token contrast guarantees accessibility.
+
+Follow AGENTS.md testing policy: verification guidance does not authorize creating or modifying tests.
+
+## 9. Implementation status and open decisions
+
+| Area | Status |
 | --- | --- |
-| Dashboard | Stone canvas, white sidebar and panels. KPI values use foreground; Cobalt is for actionable items and the selected trend. |
-| Header / toolbar | Surface background, bottom border, muted labels; active filters use accent with accent foreground. |
-| Primary button | Primary + primary foreground; hover and pressed use dedicated tokens. One main action per local action group. |
-| Secondary / outline / ghost | Secondary fill or transparent surface; foreground text; use input border for identifying outline controls, neutral hover. |
-| Destructive button | Destructive fill and matching foreground. Do not use Cobalt for destructive confirmation. |
-| Text input / select / textarea | Surface, foreground, input boundary; muted placeholder; ring on keyboard focus. Error uses error text, border and message. |
-| Dialog / alert dialog | Popover surface, readable foreground, overlay behind it. Neutral Cancel and one primary or destructive confirmation. |
-| Dropdown / command menu | Popover surface, accent hover/selection, visible keyboard focus. |
-| Table (TanStack Table) | Card surface, muted header, decorative row dividers; muted hover and accent selected row, with checkbox or other selection marker. Use card background for pinned cells to avoid overlap artifacts. |
-| Tabs | Muted foreground when inactive; primary/link color and underline or indicator when selected. |
-| Checkbox / switch | Input boundary when off; primary fill when on, with contrasting checkmark or thumb and focus ring. |
-| Badge / toast / alert | Semantic foreground and background pairs; text or icon conveys meaning independently of color. |
-| Disabled | Muted surface and muted text, no active hover treatment; disabled semantics and cursor as appropriate. |
-| Tooltip | Use `--popover`, `--popover-foreground` and a visible border. |
+| Light-only appearance | Implemented |
+| Ribbon tabs, grouped commands, layout modes and overflow | Implemented in shell |
+| Explorer / Inspector / status bar | Present; context integration remains partial |
+| Inventory dialog editing | Implemented |
+| New cool-neutral palette | Proposed; current tokens retain legacy palette |
+| Exact density, radius and supporting colors | Reviewable defaults |
+| Permission-aware commands and real context across all modules | Partial / dependent on authentication and context integration |
+| Engineering views and report workflows | Incremental; previews are not production functionality |
 
-## 6. Data visualization and engineering views
-
-Use Cobalt for a single primary series (e.g. Mud Weight Trend). Use neutral axes, labels and gridlines; plot measured values accurately, with explicit units. A subtle Cobalt area fill is optional, not a gradient.
-
-| Chart token | Light |
-| --- | --- |
-| `--chart-1` (primary) | `#2547C9` |
-| `--chart-2` (comparison) | `#626466` |
-| `--chart-3` (reference) | `#25272B` |
-| `--chart-grid` | `#D9D9D7` |
-| `--chart-axis` | `#626466` |
-| `--chart-area` | `#E9EDFA` |
-
-For multiple series, combine colors with distinct line styles, markers, and direct labels or a legend. Do not assume that three chart colors cover every engineering chart; extend the data palette after the chart requirements are defined. Use semantic warning/error colors for documented thresholds only.
-
-For Three.js / React Three Fiber, derive the viewer background from `--background` and selection highlighting from Cobalt. Formation, casing, drilling fluid and other engineering material colors require a separate domain legend; do not assign them meanings based solely on the brand palette. Chart-library choice and engineering color conventions remain open.
-
-## 7. Implementation — shared CSS tokens
-
-Import [tokens.css](../../packages/ui/src/styles/tokens.css) once in the web entry point. Apply `--background` and `--foreground` to the page. The root declares `color-scheme: only light` for native controls. Keep the appearance fixed without a theme switcher, preference storage or system color listeners. Electron loads the same build and should set `nativeTheme.themeSource = 'light'` before creating windows.
-
-### Tailwind / shadcn integration
-
-The stack does not yet specify the Tailwind major version. Keep the token stylesheet independent of it. If using Tailwind CSS v4, expose the CSS variables with `@theme inline` in the Tailwind entry stylesheet, for example:
-
-```css
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-active: var(--primary-active);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-muted: var(--sidebar-muted);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-success: var(--success);
-  --color-success-surface: var(--success-surface);
-  --color-warning: var(--warning);
-  --color-warning-surface: var(--warning-surface);
-  --color-error: var(--error);
-  --color-error-surface: var(--error-surface);
-  --color-info: var(--info);
-  --color-info-surface: var(--info-surface);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-}
-```
-
-For Tailwind v3, map equivalent names to `var(--token)` in the Tailwind configuration instead. Do not wrap these complete color values in `hsl()` or `oklch()`. If the existing shadcn configuration assumes channel-only variables or opacity modifiers, adapt its mappings before use. Preserve non-color settings (radius, fonts, spacing, etc.).
-
-Example component styling:
-
-```tsx
-<button
-  className="bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
->
-  New Report
-</button>
-```
-
-For an actual component, keep the existing shadcn Button behavior and apply these classes in its variants. Avoid hard-coded `blue-*`, `stone-*`, or `gray-*` utilities in feature components. Charts and the 3D viewer should read the resolved CSS token values when needed.
-
-## 8. Accessibility and validation
-
-Target WCAG AA: at least 4.5:1 for ordinary text, 3:1 for large text and for required non-text UI boundaries/indicators against adjacent colors. Use a clearly visible keyboard focus indicator with an offset; verify it on both the component and the surrounding surface. Decorative separators do not need to be treated as control boundaries.
-
-Selected contrast checks calculated from the proposed sRGB HEX values (rounded):
-
-| Pair | Ratio |
-| --- | ---: |
-| Graphite text / Stone | 13.24:1 |
-| White text / Cobalt | 7.44:1 |
-| Cobalt text / Stone | 6.59:1 |
-| Muted text / Stone | 5.26:1 |
-| Muted text / White | 5.94:1 |
-| Input border / Stone | 3.41:1 |
-
-These are spot checks, not a full accessibility audit. Test all actual component states, disabled/selected/hover combinations, focus indicators, dialogs, chart labels and semantic statuses in the browser and Electron. Keep text labels and icons for state changes and never interpret mud-property values using color alone.
-
-## 9. Decisions and points to check
-
-- **Working direction:** Stone / Graphite / Cobalt, based on the latest dashboard mockup.
-- **Proposed:** exact supporting tones, status mappings and shared CSS token names.
-- Confirm the three HEX anchors against the desired appearance; the rendered mockup is not an exact reproduction of them.
-- Confirm the installed Tailwind/shadcn versions and existing stylesheet structure before integrating the Tailwind mappings.
-- Validate real dashboard, dialog, dense data-entry forms, tables, navigation states and chart contrast; confirm engineering-specific colors separately.
+This document supersedes the earlier sidebar-first design direction. It does not change domain rules, module ownership, authentication or approved routing architecture.
