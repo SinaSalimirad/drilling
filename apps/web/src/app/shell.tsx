@@ -13,6 +13,7 @@ import {
   type Command,
   commandGroups,
   type DialogName,
+  isDataView,
   type Module,
   modules,
   type View,
@@ -46,7 +47,7 @@ export function Shell({
   const [inspector, setInspector] = useState(false)
   const [width, setWidth] = useState(260)
   const [view, show] = useState<View>("Daily report")
-  const projectView = view === "Product" || view === "Inventory"
+  const projectView = isDataView(view)
   const [dialog, open] = useState<DialogName | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const close = () => open(null)
@@ -176,7 +177,11 @@ export function Shell({
         {projectView ? (
           <span>
             <Folder />
-            {view === "Inventory" ? "Well inventory" : "Product catalog"}
+            {view === "Inventory"
+              ? "Well inventory"
+              : view === "Product"
+                ? "Product catalog"
+                : view}
           </span>
         ) : (
           <>
@@ -203,7 +208,9 @@ export function Shell({
             ? "Project products"
             : view === "Inventory"
               ? displayDay(day)
-              : "Read-only preview"}
+              : projectView
+                ? "Project data"
+                : "Read-only preview"}
         </span>
       </footer>
       {dialog && (

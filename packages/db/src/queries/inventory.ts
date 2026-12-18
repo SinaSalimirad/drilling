@@ -212,15 +212,7 @@ export async function inventorySheet(
   return { rows: result.rows, total: count.rows[0].total }
 }
 
-export async function findProject(tx: Transaction, scope: ProjectScope) {
-  const [project] = await tx
-    .select({ id: projects.id, name: projects.name })
-    .from(projects)
-    .where(
-      and(eq(projects.id, scope.project_id), eq(projects.organization_id, scope.organization_id)),
-    )
-  return project
-}
+export { findProject } from "./projects"
 
 type ProductFilters = {
   id?: string

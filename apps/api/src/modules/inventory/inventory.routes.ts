@@ -1,4 +1,3 @@
-import { errorResponse } from "@drilling/contracts/errors"
 import {
   acknowledgeSchema,
   createInventorySchema,
@@ -28,10 +27,9 @@ import {
   wellParams,
   writeGuardSchema,
 } from "@drilling/contracts/inventory"
-import type { Editor } from "@drilling/db/history"
-import { Elysia } from "elysia"
 import { z } from "zod"
-import { ApiError, failure } from "../../errors/api-error"
+import { ApiError } from "../../errors/api-error"
+import { failures, localApi } from "../../shared/local-api"
 import {
   createInventory,
   inventoryHistory,
@@ -41,7 +39,6 @@ import {
   mutateInventory,
 } from "./inventory.service"
 import { cancelLease, editLease } from "./leases"
-import { localWebOrigin } from "./local"
 import {
   changePrice,
   createProjectProduct,
@@ -52,59 +49,13 @@ import {
   updateProjectProduct,
 } from "./prices"
 
-const failures = {
-  400: errorResponse,
-  403: errorResponse,
-  404: errorResponse,
-  409: errorResponse,
-  415: errorResponse,
-  422: errorResponse,
-  500: errorResponse,
-  503: errorResponse,
-}
+const projectId = z.uuid().safeParse(Bun.env.INVENTORY_PROJECT_ID)
 
-export type InventoryAccess = { editor: Editor; leaseSeconds: number }
-export type ResolveAccess = (request: Request) => InventoryAccess | Promise<InventoryAccess>
-
-export function inventoryApi(resolve: ResolveAccess) {
-  return new Elysia({ prefix: "/api/v1" })
-    .onError(({ error, code, set }) => {
-      const requestId = String(set.headers["x-request-id"] ?? crypto.randomUUID())
-      if (code === "VALIDATION" && error.type !== "response") {
-        const issues = error.all.map((issue) => ({
-          path: issue.path.split("/").filter(Boolean),
-          message: "Invalid field.",
-        }))
-        return failure(new ApiError("INVALID_INPUT", issues), requestId)
-      }
-      if (code === "PARSE") return failure(new ApiError("BAD_REQUEST"), requestId)
-      if (code === "NOT_FOUND") return failure(new ApiError("RESOURCE_NOT_FOUND"), requestId)
-      return failure(error, requestId)
-    })
-    .derive(async ({ request, set }) => {
-      set.headers["x-request-id"] = crypto.randomUUID()
-      set.headers["cache-control"] = "no-store"
-      // Allow the configured local UI to read denied responses as well.
-      const origin = request.headers.get("origin")
-      if (origin && origin === localWebOrigin) {
-        set.headers["access-control-allow-origin"] = origin
-        set.headers.vary = "Origin"
-      }
-      const access = await resolve(request)
-      if (
-        request.method !== "GET" &&
-        request.method !== "OPTIONS" &&
-        request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
-          "application/json"
-      ) {
-        throw new ApiError("UNSUPPORTED_MEDIA_TYPE")
-      }
-      return access
-    })
-    .options("/*", ({ set, status }) => {
-      set.headers["access-control-allow-methods"] = "GET, POST, PATCH, DELETE"
-      set.headers["access-control-allow-headers"] = "Content-Type"
-      return status(204)
+export function inventoryApi() {
+  return localApi()
+    .derive(({ operator }) => {
+      if (!projectId.success) throw new ApiError("ACCESS_DENIED")
+      return { editor: { ...operator, project_id: projectId.data }, leaseSeconds: 300 }
     })
     .get(
       "/wells/:well_id/sections",

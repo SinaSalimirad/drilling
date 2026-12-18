@@ -5,6 +5,7 @@
   "exports": {
     "./history": "./src/history.ts",
     ".": "./src/client.ts",
+    "./projects": "./src/queries/projects.ts",
     "./inventory": "./src/queries/inventory.ts"
   },
   "scripts": {

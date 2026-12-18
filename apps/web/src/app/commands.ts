@@ -15,6 +15,7 @@ import {
   FileText,
   FlaskConical,
   FolderOpen,
+  FolderPlus,
   Gauge,
   GitBranch,
   History,
@@ -29,6 +30,7 @@ import {
   Settings,
   ShieldCheck,
   Table2,
+  TowerControl,
   UserRound,
   Users,
   Workflow,
@@ -53,8 +55,14 @@ export const views = [
   "Well schematic",
   "Inventory",
   "Product",
+  "Project",
+  "Well",
 ] as const
 export type View = (typeof views)[number]
+export function isDataView(view: View) {
+  return view === "Product" || view === "Inventory" || view === "Project" || view === "Well"
+}
+
 export type DialogName =
   | "Search commands"
   | "Settings"
@@ -120,8 +128,7 @@ export function commandGroups(state: {
         ? "No data for this context"
         : undefined,
   }
-  const panelDisabled =
-    state.view === "Product" || state.view === "Inventory" ? "Unavailable in this view" : undefined
+  const panelDisabled = isDataView(state.view) ? "Unavailable in this view" : undefined
   const panels = group(
     "Workspace",
     {
@@ -154,6 +161,7 @@ export function commandGroups(state: {
       panels,
     ],
     Data: [
+      group("Setup", view("Project", FolderPlus), view("Well", TowerControl)),
       group("Project data", open, details, inventory),
       group("Records", report, properties, unavailable("History", History)),
       panels,

@@ -17,6 +17,7 @@ import type { View } from "./commands"
 import { DateControls, displayDay, type Selection } from "./context"
 import { Schematic } from "./schematic"
 
+const Projects = lazy(() => import("../features/projects"))
 const Products = lazy(() => import("../features/products"))
 const Inventory = lazy(() => import("../features/inventory"))
 
@@ -194,6 +195,15 @@ export function Workspace({
   const report = view === "Daily report"
   const diagram = view === "Well schematic"
   const { hasPreview, bore, well, day } = selection
+  if (view === "Project" || view === "Well") {
+    return (
+      <main id="workspace" className="min-w-0 flex-1 overflow-auto p-4 @container lg:p-6">
+        <Suspense fallback={<p role="status">Loading project data…</p>}>
+          <Projects view={view} show={show} />
+        </Suspense>
+      </main>
+    )
+  }
   if (view === "Inventory") {
     return (
       <main

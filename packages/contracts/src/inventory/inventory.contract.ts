@@ -1,3 +1,7 @@
+import { pageInfo, pageQuery } from "../page.contract"
+
+export { pageInfo, pageQuery }
+
 import { z } from "zod"
 import { priceSchema, productOriginSchema, productSchema } from "../products/product.contract"
 
@@ -25,16 +29,6 @@ export const rowParams = z.strictObject({ inventory_id: z.uuid() })
 export const operationalDate = z.iso
   .date()
   .refine((value) => !value.startsWith("0000-"), "Invalid year.")
-export const pageQuery = z.strictObject({
-  page: z
-    .string()
-    .regex(/^[1-9]\d{0,6}$/)
-    .optional(),
-  page_size: z
-    .string()
-    .regex(/^(?:[1-9]\d?|100)$/)
-    .optional(),
-})
 export const inventoryQuery = pageQuery.extend({
   operational_date: operationalDate,
   project_product_id: z.uuid().optional(),
@@ -103,12 +97,6 @@ export const carriedRowSchema = carriedRecordSchema.extend({
 export type CarriedRow = z.infer<typeof carriedRowSchema>
 export type SheetRow = InventoryRow | CarriedRow
 
-export const pageInfo = {
-  page: z.int().positive(),
-  page_size: z.int().positive(),
-  total_items: z.int().nonnegative(),
-  total_pages: z.int().nonnegative(),
-}
 const namedRecord = z.strictObject({ id: z.uuid(), name: z.string() })
 export const inventorySectionsSchema = z.strictObject({
   ...pageInfo,

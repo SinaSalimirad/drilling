@@ -9,12 +9,20 @@ The API defaults to closed. Use a private development database and bind the API 
 3. Set `NODE_ENV=development`, `API_HOST=127.0.0.1` and `INVENTORY_LOCAL=true` in the root environment. Set the three `INVENTORY_*_ID` values shown in [the example](../../.env.example) to UUIDs. The project must belong to the configured organization.
 4. Run `bun run dev:api`. Use `http://127.0.0.1:3000/api/v1` with the default port. Browser requests may come from the API itself or the configured loopback `WEB_ORIGIN`. The catalog, **Inventory → Unit prices** and daily movements use the configured API project. The web view lists project wells and loads records for the selected well and date. It distinguishes missing wells, days without movements and failed requests. Existing rows support editing and removal. For a new row, select the well and operational date, then choose **New entry**. Pick a project product and a section of that well. A sole section is selected automatically. Record initial stock only on the first active day for that product at the well. Edit the existing row for further changes to the same product on the same day.
 
+## Project and well setup
+
+In development, **Data → Project** lists projects in the configured organization and creates a project by name. Choose **Wells** on a project row or open **Data → Well** and select a project. Enter the well name, type and optional designation. The project list shows IDs for local configuration.
+
+These screens use the same local operator and loopback restrictions. They require an existing organization, `INVENTORY_ORGANIZATION_ID` and `INVENTORY_ACTOR_ID`, and can create the first project before `INVENTORY_PROJECT_ID` is set. Selecting a project here leaves Product and Inventory tied to `INVENTORY_PROJECT_ID`. A new well still needs a named section before recording movements. The report explorer remains a preview.
+
 ## API
 
 Use JSON for every write, including DELETE. Collections accept `page` and `page_size` with local defaults of 1 and 25 and a maximum page size of 100. See [the contracts](../../packages/contracts/src/inventory/inventory.contract.ts) for exact payloads.
 
 | Method | Path under /api/v1 | Purpose |
 | --- | --- | --- |
+| GET, POST | `/projects` | List or create projects in the configured organization |
+| GET, POST | `/projects/:project_id/wells` | List or create wells in an organization project |
 | GET | `/inventory-wells` | Read the configured project and a page of its wells |
 | GET | `/wells/:well_id/sections` | Read a page of sections for a well in the configured project |
 | GET, POST | `/project-products` | List active project products or register a product with its origin. Set the price separately in Inventory |

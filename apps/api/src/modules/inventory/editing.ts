@@ -1,23 +1,7 @@
-import type { pageQuery, WriteGuard } from "@drilling/contracts/inventory"
+import type { WriteGuard } from "@drilling/contracts/inventory"
 import type { Transaction } from "@drilling/db"
 import { type Editor, type Resource, releaseLock, requireLock } from "@drilling/db/history"
-import type { z } from "zod"
 import { ApiError } from "../../errors/api-error"
-
-export function pagination(query: z.infer<typeof pageQuery>) {
-  const page = Number(query.page ?? 1)
-  const limit = Number(query.page_size ?? 25)
-  return {
-    limit,
-    offset: (page - 1) * limit,
-    info: (total: number) => ({
-      page,
-      page_size: limit,
-      total_items: total,
-      total_pages: Math.ceil(total / limit),
-    }),
-  }
-}
 
 export async function verifyEdit(
   tx: Transaction,
