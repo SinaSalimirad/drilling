@@ -4,6 +4,7 @@ import {
   priceHistorySchema,
   priceUpdateSchema,
   productPageSchema,
+  productQuery,
   projectProductSchema,
   restoreInventorySchema,
 } from "@drilling/contracts/inventory"
@@ -17,6 +18,7 @@ import {
 } from "@drilling/db/history"
 import {
   addProjectProduct,
+  findProject,
   listProjectProducts,
   projectProduct,
   setContractPrice,
@@ -25,20 +27,28 @@ import type { z } from "zod"
 import { ApiError } from "../../errors/api-error"
 import { finishEdit, pagination, verifyEdit } from "./editing"
 
-export function listProducts(editor: Editor, query: z.infer<typeof pageQuery>) {
-  const page = pagination(pageQuery.parse(query))
+export function listProducts(editor: Editor, query: z.infer<typeof productQuery>) {
+  const filters = productQuery.parse(query)
+  const page = pagination(filters)
   return db.transaction(
     async (tx) => {
-      const { rows, total } = await listProjectProducts(tx, editor, page)
-      return productPageSchema.parse({ ...page.info(total), data: rows })
+      const project = await findProject(tx, editor)
+      if (!project) throw new ApiError("RESOURCE_NOT_FOUND")
+      const { rows, total } = await listProjectProducts(tx, editor, page, filters)
+      return productPageSchema.parse({ project, ...page.info(total), data: rows })
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   )
 }
 
 async function productSnapshot(tx: Transaction, editor: Editor, id: string) {
-  const { rows } = await listProjectProducts(tx, editor, { limit: 1, offset: 0 }, id)
+  const { rows } = await listProjectProducts(tx, editor, pageForOne, { id })
+  if (!rows.length) throw new ApiError("RESOURCE_NOT_FOUND")
   return projectProductSchema.parse(rows[0])
+}
+
+export function getProjectProduct(editor: Editor, id: string) {
+  return db.transaction((tx) => productSnapshot(tx, editor, id), { accessMode: "read only" })
 }
 
 function samePrice(a: string | null, b: string | null) {
@@ -89,7 +99,7 @@ export function priceHistory(editor: Editor, id: string, query: z.infer<typeof p
   const page = pagination(pageQuery.parse(query))
   return db.transaction(
     async (tx) => {
-      const { rows } = await listProjectProducts(tx, editor, pageForOne, id)
+      const { rows } = await listProjectProducts(tx, editor, pageForOne, { id })
       if (!rows.length) throw new ApiError("RESOURCE_NOT_FOUND")
       const { data, total } = await history(
         tx,

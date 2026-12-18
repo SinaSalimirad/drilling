@@ -111,22 +111,36 @@ export const inventoryHistorySchema = z.strictObject({
   data: z.array(inventoryVersionSchema),
 })
 
+export const productQuery = pageQuery.extend({
+  search: z.string().trim().max(128).optional(),
+  unit: productSchema.shape.unit.optional(),
+  sort_by: z.enum(["name", "created_at"]).optional(),
+  sort_order: z.enum(["asc", "desc"]).optional(),
+})
+export type ProductQuery = z.infer<typeof productQuery>
+
 export const projectProductParams = z.strictObject({ project_product_id: z.uuid() })
 export const createProjectProductSchema = z.strictObject({
   product: productSchema,
   origin: productOriginSchema,
   unit_price: priceSchema.nullable().optional(),
 })
+export type CreateProjectProduct = z.infer<typeof createProjectProductSchema>
 export const priceUpdateSchema = writeGuardSchema.extend({ unit_price: priceSchema.nullable() })
 export const projectProductSchema = z.strictObject({
   id: z.uuid(),
   product_id: z.uuid(),
+  // Older version snapshots predate these fields.
+  created_at: z.iso.datetime().optional(),
+  updated_at: z.iso.datetime().optional(),
   version: z.int32().positive(),
   origin: productOriginSchema,
   product: productSchema,
   unit_price: priceSchema.nullable(),
 })
+export type ProjectProduct = z.infer<typeof projectProductSchema>
 export const productPageSchema = z.strictObject({
+  project: z.strictObject({ id: z.uuid(), name: z.string() }),
   ...pageInfo,
   data: z.array(projectProductSchema),
 })

@@ -15,7 +15,6 @@ import {
 } from "lucide-react"
 import { lazy, Suspense, useState } from "react"
 import type { InventoryRow } from "../features/inventory"
-import type { ProductRow } from "../features/products"
 import type { View } from "./commands"
 import { displayDay, type Selection } from "./context"
 import { Schematic } from "./schematic"
@@ -197,20 +196,13 @@ export function Workspace({
   const report = view === "Daily report"
   const diagram = view === "Well schematic"
   const [inventoryRows, setInventoryRows] = useState<InventoryRow[]>()
-  const [catalogs, setCatalogs] = useState<Record<string, ProductRow[]>>({})
   const inventory = view === "Inventory"
-  const { hasPreview, bore, well, day, project } = selection
+  const { hasPreview, bore, well, day } = selection
   if (view === "Product") {
     return (
       <main id="workspace" className="min-w-0 flex-1 overflow-auto p-4 @container lg:p-6">
         <Suspense fallback={<p role="status">Loading products…</p>}>
-          <Products
-            key={project.name}
-            project={project.name}
-            preview={selection.isPreviewProject}
-            rows={catalogs[project.name]}
-            onChange={(rows) => setCatalogs((current) => ({ ...current, [project.name]: rows }))}
-          />
+          <Products />
         </Suspense>
       </main>
     )

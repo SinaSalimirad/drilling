@@ -1,5 +1,4 @@
 import { createProjectProductSchema } from "@drilling/contracts/inventory"
-import { previewRows } from "../inventory"
 
 export const emptyProduct = {
   name: "",
@@ -52,21 +51,3 @@ export function validateProduct({ value }: { value: ProductDraft }) {
   }
   return { fields }
 }
-
-export type ProductRow = ProductDraft & {
-  id: string
-  created_at?: number
-  updated_at?: number
-}
-
-export const exampleProducts: ProductRow[] = previewRows.map((row) => {
-  const [size, unit] = row.package_label?.toLowerCase().split(" ") ?? ["", ""]
-  return {
-    ...emptyProduct,
-    id: row.id,
-    name: row.product_name,
-    size,
-    unit,
-    unit_price: row.unit_price?.toString() ?? "",
-  }
-})

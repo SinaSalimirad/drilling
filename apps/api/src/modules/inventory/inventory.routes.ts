@@ -14,6 +14,7 @@ import {
   priceHistorySchema,
   priceUpdateSchema,
   productPageSchema,
+  productQuery,
   projectProductParams,
   projectProductSchema,
   restoreInventorySchema,
@@ -33,7 +34,14 @@ import {
   mutateInventory,
 } from "./inventory.service"
 import { cancelLease, editLease } from "./leases"
-import { changePrice, createProjectProduct, listProducts, priceHistory } from "./prices"
+import { localWebOrigin } from "./local"
+import {
+  changePrice,
+  createProjectProduct,
+  getProjectProduct,
+  listProducts,
+  priceHistory,
+} from "./prices"
 
 const failures = {
   400: errorResponse,
@@ -67,12 +75,13 @@ export function inventoryApi(resolve: ResolveAccess) {
     .derive(async ({ request, set }) => {
       set.headers["x-request-id"] = crypto.randomUUID()
       set.headers["cache-control"] = "no-store"
-      const access = await resolve(request)
+      // Allow the configured local UI to read denied responses as well.
       const origin = request.headers.get("origin")
-      if (origin) {
+      if (origin && origin === localWebOrigin) {
         set.headers["access-control-allow-origin"] = origin
         set.headers.vary = "Origin"
       }
+      const access = await resolve(request)
       if (
         request.method !== "GET" &&
         request.method !== "OPTIONS" &&
@@ -152,9 +161,17 @@ export function inventoryApi(resolve: ResolveAccess) {
       },
     )
     .get("/project-products", ({ editor, query }) => listProducts(editor, query), {
-      query: pageQuery,
+      query: productQuery,
       response: { 200: productPageSchema, ...failures },
     })
+    .get(
+      "/project-products/:project_product_id",
+      ({ editor, params }) => getProjectProduct(editor, params.project_product_id),
+      {
+        params: projectProductParams,
+        response: { 200: projectProductSchema, ...failures },
+      },
+    )
     .post(
       "/project-products",
       async ({ editor, body, status }) => status(201, await createProjectProduct(editor, body)),

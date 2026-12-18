@@ -120,19 +120,22 @@ export function commandGroups(state: {
         ? "No data for this context"
         : undefined,
   }
+  const panelDisabled = state.view === "Product" ? "Unavailable in the product catalog" : undefined
   const panels = group(
     "Workspace",
     {
       label: "Explorer",
       icon: PanelLeft,
-      active: state.explorer,
+      active: !panelDisabled && state.explorer,
+      disabled: panelDisabled,
       run: state.toggleExplorer,
       shortcut: "Alt+E",
     },
     {
       label: "Inspector",
       icon: PanelRight,
-      active: state.inspector,
+      active: !panelDisabled && state.inspector,
+      disabled: panelDisabled,
       run: state.toggleInspector,
       shortcut: "Alt+I",
     },

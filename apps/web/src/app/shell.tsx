@@ -56,10 +56,12 @@ export function Shell({
     return () => narrow.removeEventListener("change", closeOverlays)
   }, [])
   function toggleExplorer() {
+    if (view === "Product") return
     if (window.innerWidth < 1024) setInspector(false)
     setExplorer((value) => !value)
   }
   function toggleInspector() {
+    if (view === "Product") return
     if (window.innerWidth < 1024) setExplorer(false)
     setInspector((value) => !value)
   }
@@ -119,9 +121,11 @@ export function Shell({
         layout={layout}
         setLayout={setLayout}
       />
-      <ContextBar selection={selection} showWellbore={view !== "Inventory" && view !== "Product"} />
+      {view !== "Product" && (
+        <ContextBar selection={selection} showWellbore={view !== "Inventory"} />
+      )}
       <div className="relative flex min-h-40 flex-1">
-        {explorer ? (
+        {view === "Product" ? null : explorer ? (
           <aside aria-label="Project Explorer" className="side-panel left-0 w-56 border-r">
             <Explorer selection={selection} close={toggleExplorer} />
           </aside>
@@ -139,7 +143,7 @@ export function Shell({
           inspector={inspector}
           toggleInspector={toggleInspector}
         />
-        {inspector && (
+        {view !== "Product" && inspector && (
           <aside aria-label="Inspector" className="side-panel right-0 border-l" style={{ width }}>
             <div className="flex h-12 items-center justify-between border-b px-4 font-semibold">
               Inspector
@@ -165,26 +169,37 @@ export function Shell({
         )}
       </div>
       <footer className="flex h-7.5 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t bg-card px-4 text-xs text-muted-foreground">
-        <span>
-          <Unplug />
-          Disconnected
-        </span>
-        <span>
-          <Folder />
-          {project.name} / {well.name}
-        </span>
-        <span>
-          <CalendarDays />
-          {displayDay(day)}
-        </span>
+        {view === "Product" ? (
+          <span>
+            <Folder />
+            Product catalog
+          </span>
+        ) : (
+          <>
+            <span>
+              <Unplug />
+              Disconnected
+            </span>
+            <span>
+              <Folder />
+              {project.name} / {well.name}
+            </span>
+            <span>
+              <CalendarDays />
+              {displayDay(day)}
+            </span>
+          </>
+        )}
         <span className="ml-auto">
           <Ruler />
           Oilfield
         </span>
         <span>
-          {view === "Inventory" || view === "Product"
-            ? "Local preview · Resets on refresh"
-            : "Read-only preview"}
+          {view === "Product"
+            ? "Project products"
+            : view === "Inventory"
+              ? "Local preview · Resets on refresh"
+              : "Read-only preview"}
         </span>
       </footer>
       {dialog && (

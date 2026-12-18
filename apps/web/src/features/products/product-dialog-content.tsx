@@ -1,28 +1,39 @@
+import type { CreateProjectProduct, ProjectProduct } from "@drilling/contracts/inventory"
 import { productOriginSchema, productSchema } from "@drilling/contracts/products"
 import { Button } from "@drilling/ui/components/button"
 import { useForm } from "@tanstack/react-form"
 import { useId } from "react"
 
-import {
-  emptyProduct,
-  type ProductDraft,
-  type ProductRow,
-  parseProduct,
-  validateProduct,
-} from "./catalog"
+import { emptyProduct, type ProductDraft, parseProduct, validateProduct } from "./catalog"
 
 export function ProductDialogContent({
   product,
   onClose,
   onSave,
+  pending,
+  error,
+  project,
 }: {
-  product?: ProductRow
+  product?: ProjectProduct
+  project: string
+  pending: boolean
+  error?: string
   onClose: () => void
-  onSave: (draft: ProductDraft) => void
+  onSave: (input: CreateProjectProduct) => void
 }) {
   const id = useId()
+  const defaultValues: ProductDraft = product
+    ? {
+        name: product.product.name,
+        unit: product.product.unit,
+        size: String(product.product.size),
+        origin: product.origin,
+        specific_gravity: product.product.specific_gravity?.toString() ?? "",
+        unit_price: product.unit_price ?? "",
+      }
+    : emptyProduct
   const form = useForm({
-    defaultValues: product ?? emptyProduct,
+    defaultValues,
     validators: {
       onSubmit: validateProduct,
       onChange: ({ value, formApi }) =>
@@ -31,15 +42,7 @@ export function ProductDialogContent({
     onSubmit: ({ value }) => {
       const result = parseProduct(value)
       if (!result.success) return
-      const { product, origin, unit_price } = result.data
-      onSave({
-        name: product.name,
-        unit: product.unit,
-        size: String(product.size),
-        specific_gravity: product.specific_gravity?.toString() ?? "",
-        origin,
-        unit_price: unit_price ?? "",
-      })
+      if (!pending) onSave(result.data)
     },
   })
 
@@ -57,6 +60,7 @@ export function ProductDialogContent({
           const props = {
             id: fieldId,
             name,
+            disabled: pending || (!!product && name !== "unit_price"),
             value: field.state.value,
             onBlur: field.handleBlur,
             "aria-invalid": !!error,
@@ -106,9 +110,7 @@ export function ProductDialogContent({
         void form.handleSubmit()
       }}
     >
-      <p className="-mt-3 text-muted-foreground">
-        Changes apply to this preview until you refresh.
-      </p>
+      <p className="-mt-3 text-muted-foreground">{project}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {control("name", "Name", "e.g. Barite")}
         {control("origin", "Origin", "Select an origin", productOriginSchema.options)}
@@ -127,15 +129,21 @@ export function ProductDialogContent({
           )}
         </form.Subscribe>
       </div>
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
       <div className="flex justify-end gap-2 border-t pt-3">
-        <Button type="button" className="control" onClick={onClose}>
+        <Button disabled={pending} type="button" className="control" onClick={onClose}>
           Cancel
         </Button>
         <Button
+          disabled={pending}
           type="submit"
           className="h-7.5 rounded-[6px] bg-primary px-3 text-primary-foreground hover:bg-primary/90"
         >
-          {product ? "Save changes" : "Create product"}
+          {pending ? "Saving…" : product ? "Save price" : "Create product"}
         </Button>
       </div>
     </form>

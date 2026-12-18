@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm"
 import type { Transaction } from "../client"
 import { inventories } from "../schemas/inventory.schema"
 import { productMetaData, products } from "../schemas/product.schema"
@@ -165,21 +165,43 @@ export async function inventorySheet(
   return { rows: result.rows, total: count.rows[0].total }
 }
 
+export async function findProject(tx: Transaction, scope: ProjectScope) {
+  const [project] = await tx
+    .select({ id: projects.id, name: projects.name })
+    .from(projects)
+    .where(
+      and(eq(projects.id, scope.project_id), eq(projects.organization_id, scope.organization_id)),
+    )
+  return project
+}
+
+type ProductFilters = {
+  id?: string
+  search?: string
+  unit?: typeof products.$inferSelect.unit
+  sort_by?: "name" | "created_at"
+  sort_order?: "asc" | "desc"
+}
+
 export async function listProjectProducts(
   tx: Transaction,
   scope: ProjectScope,
   page: Page,
-  id?: string,
+  filters: ProductFilters = {},
 ) {
   const filter = and(
     eq(productMetaData.organization_id, scope.organization_id),
     eq(productMetaData.project_id, scope.project_id),
-    id ? eq(productMetaData.id, id) : undefined,
+    filters.id ? eq(productMetaData.id, filters.id) : undefined,
+    filters.unit ? eq(products.unit, filters.unit) : undefined,
+    filters.search ? sql`strpos(lower(${products.name}), lower(${filters.search})) > 0` : undefined,
   )
   const query = tx
     .select({
       id: productMetaData.id,
       product_id: productMetaData.product_id,
+      created_at: productMetaData.created_at,
+      updated_at: productMetaData.updated_at,
       unit_price: productMetaData.unit_price,
       version: productMetaData.version,
       origin: productMetaData.origin,
@@ -193,12 +215,21 @@ export async function listProjectProducts(
     .from(productMetaData)
     .innerJoin(products, eq(products.id, productMetaData.product_id))
     .where(filter)
+  const total = filters.id ? undefined : await tx.$count(query.as("matching_products"))
+  const sort = filters.sort_order === "desc" ? desc : asc
+  const column = filters.sort_by === "created_at" ? productMetaData.created_at : products.name
   const rows = await query
-    .orderBy(products.name, productMetaData.id)
+    .orderBy(sort(column), productMetaData.id)
     .limit(page.limit)
     .offset(page.offset)
-  const total = await tx.$count(productMetaData, filter)
-  return { rows, total }
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      created_at: row.created_at.toISOString(),
+      updated_at: row.updated_at.toISOString(),
+    })),
+    total: total ?? rows.length,
+  }
 }
 
 export async function setContractPrice(
