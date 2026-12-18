@@ -75,6 +75,7 @@ export function useContextSelection() {
     setDay,
     select,
     shift,
+    isPreviewProject: project === projects[0],
     hasPreview: well === projects[0].wells[0] && day === previewDay,
     reset: () => {
       select(projects[0])

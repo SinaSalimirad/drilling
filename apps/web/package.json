@@ -10,6 +10,7 @@
     "@drilling/contracts": "workspace:*",
     "@drilling/ui": "workspace:*",
     "@fontsource-variable/geist": "^5.3.1",
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-router": "^1.171.0",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",

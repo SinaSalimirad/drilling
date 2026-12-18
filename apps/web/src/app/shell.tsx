@@ -119,7 +119,7 @@ export function Shell({
         layout={layout}
         setLayout={setLayout}
       />
-      <ContextBar selection={selection} showWellbore={view !== "Inventory"} />
+      <ContextBar selection={selection} showWellbore={view !== "Inventory" && view !== "Product"} />
       <div className="relative flex min-h-40 flex-1">
         {explorer ? (
           <aside aria-label="Project Explorer" className="side-panel left-0 w-56 border-r">
@@ -182,7 +182,9 @@ export function Shell({
           Oilfield
         </span>
         <span>
-          {view === "Inventory" ? "Local preview · Resets on refresh" : "Read-only preview"}
+          {view === "Inventory" || view === "Product"
+            ? "Local preview · Resets on refresh"
+            : "Read-only preview"}
         </span>
       </footer>
       {dialog && (

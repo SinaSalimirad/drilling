@@ -1,4 +1,4 @@
-import { Dialog as BaseDialog } from "@base-ui/react/dialog"
+import { Dialog as BaseDialog } from "@animate-ui/react/primitives/base-ui/dialog"
 import { X } from "lucide-react"
 
 export function Dialog({

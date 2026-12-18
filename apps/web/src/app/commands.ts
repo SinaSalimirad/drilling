@@ -21,6 +21,7 @@ import {
   Layers,
   ListFilter,
   type LucideIcon,
+  Package,
   PanelLeft,
   PanelRight,
   Printer,
@@ -51,6 +52,7 @@ export const views = [
   "Trends",
   "Well schematic",
   "Inventory",
+  "Product",
 ] as const
 export type View = (typeof views)[number]
 export type DialogName =
@@ -138,6 +140,7 @@ export function commandGroups(state: {
   )
   const daily = group("Report", report, unavailable("New report", FilePlus2), print)
   const mud = group("Mud analysis", properties, trends)
+  const inventory = view("Inventory", Boxes)
   const well = group("Well", details, schematic)
   return {
     Home: [
@@ -147,12 +150,13 @@ export function commandGroups(state: {
       panels,
     ],
     Data: [
-      group("Project data", open, details, view("Inventory", Boxes)),
+      group("Project data", open, details, inventory),
       group("Records", report, properties, unavailable("History", History)),
       panels,
     ],
     Mud: [
       mud,
+      group("Materials", view("Product", Package), inventory),
       group(
         "Fluid system",
         unavailable("Systems", Droplets),

@@ -7,6 +7,7 @@
   --muted-foreground: #596a80;
   --muted: #f1f5f9;
   --ring: var(--primary);
+  --table-row-height: 38px;
 }
 body {
   font-family: "Geist Variable", sans-serif;
@@ -186,7 +187,7 @@ details[open] > .tree-row svg:first-child {
 th,
 td {
   padding: 0 clamp(8px, 1cqw, 20px);
-  height: 38px;
+  height: var(--table-row-height);
   border-bottom: 1px solid var(--border);
 }
 th {
