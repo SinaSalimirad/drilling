@@ -1,7 +1,7 @@
-import type { WriteGuard } from "@drilling/contracts/inventory"
+import type { WriteGuard } from "@drilling/contracts/editing"
 import type { Transaction } from "@drilling/db"
 import { type Editor, type Resource, releaseLock, requireLock } from "@drilling/db/history"
-import { ApiError } from "../../errors/api-error"
+import { ApiError } from "../errors/api-error"
 
 export async function verifyEdit(
   tx: Transaction,

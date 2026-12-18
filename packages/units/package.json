@@ -2,5 +2,7 @@
   "name": "@drilling/units",
   "private": true,
   "type": "module",
-  "exports": {}
+  "exports": {
+    "./depth": "./src/depth.ts"
+  }
 }

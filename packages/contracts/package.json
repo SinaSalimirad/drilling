@@ -7,9 +7,12 @@
     "./inventory": "./src/inventory/inventory.contract.ts",
     "./projects": "./src/projects/project.contract.ts",
     "./products": "./src/products/product.contract.ts",
-    "./rigs": "./src/rigs/rig.contract.ts"
+    "./rigs": "./src/rigs/rig.contract.ts",
+    "./wellbore": "./src/wellbore/wellbore.contract.ts",
+    "./editing": "./src/editing.contract.ts"
   },
   "dependencies": {
+    "@drilling/units": "workspace:*",
     "@drilling/constants": "workspace:*",
     "zod": "^4.6.7"
   }

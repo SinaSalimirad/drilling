@@ -9,6 +9,7 @@
   },
   "files": [],
   "references": [
+    { "path": "./packages/units" },
     { "path": "./packages/calculations" },
     { "path": "./packages/constants" },
     { "path": "./packages/contracts" },

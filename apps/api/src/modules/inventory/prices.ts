@@ -32,8 +32,8 @@ import {
 } from "@drilling/db/inventory"
 import type { z } from "zod"
 import { ApiError } from "../../errors/api-error"
+import { finishEdit, verifyEdit } from "../../shared/editing"
 import { pagination } from "../../shared/pagination"
-import { finishEdit, verifyEdit } from "./editing"
 
 export function listProducts(editor: Editor, query: z.infer<typeof productQuery>) {
   const filters = productQuery.parse(query)

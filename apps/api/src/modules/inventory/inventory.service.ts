@@ -37,8 +37,8 @@ import {
 } from "@drilling/db/inventory"
 import type { z } from "zod"
 import { ApiError } from "../../errors/api-error"
+import { finishEdit, verifyEdit } from "../../shared/editing"
 import { pagination } from "../../shared/pagination"
-import { finishEdit, verifyEdit } from "./editing"
 import { mergeMovements, presentInventoryRow, unchanged } from "./stock"
 
 function target(id: string): Resource {

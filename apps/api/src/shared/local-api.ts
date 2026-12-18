@@ -94,3 +94,12 @@ export function localPreflight() {
     return status(204)
   })
 }
+
+const projectId = z.uuid().safeParse(Bun.env.INVENTORY_PROJECT_ID)
+
+export function localProjectApi() {
+  return localApi().derive(({ operator }) => {
+    if (!projectId.success) throw new ApiError("ACCESS_DENIED")
+    return { editor: { ...operator, project_id: projectId.data }, leaseSeconds: 300 }
+  })
+}

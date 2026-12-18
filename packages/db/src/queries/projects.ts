@@ -71,3 +71,25 @@ export async function insertWell(
     .returning()
   return well
 }
+
+export async function findWell(
+  tx: Transaction,
+  scope: ProjectScope,
+  wellId: string,
+  write = false,
+) {
+  const query = tx
+    .select({ id: wells.id })
+    .from(wells)
+    .innerJoin(projects, eq(wells.project_id, projects.id))
+    .where(
+      and(
+        eq(wells.id, wellId),
+        eq(projects.id, scope.project_id),
+        eq(projects.organization_id, scope.organization_id),
+      ),
+    )
+  // Writers acquire this row first. Under READ COMMITTED later statements see prior commits.
+  const [well] = await (write ? query.for("update", { of: wells }) : query)
+  return well
+}

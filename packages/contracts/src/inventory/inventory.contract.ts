@@ -1,3 +1,13 @@
+import {
+  editLeaseSchema,
+  leaseResponseSchema,
+  versionInfo,
+  type WriteGuard,
+  writeGuardSchema,
+} from "../editing.contract"
+
+export { editLeaseSchema, leaseResponseSchema, versionInfo, type WriteGuard, writeGuardSchema }
+
 import { pageInfo, pageQuery } from "../page.contract"
 
 export { pageInfo, pageQuery }
@@ -112,18 +122,8 @@ export const inventoryPageSchema = z.strictObject({
   data: z.array(z.union([inventoryRowSchema, carriedRowSchema])),
 })
 
-export const editLeaseSchema = z.strictObject({ lock_id: z.uuid() })
-export const leaseResponseSchema = editLeaseSchema.extend({ expires_at: z.iso.datetime() })
-export const writeGuardSchema = editLeaseSchema.extend({ expected_version: z.int32().positive() })
 export const updateInventorySchema = writeGuardSchema.extend({ changes: movementChangesSchema })
 export const restoreInventorySchema = writeGuardSchema.extend({ version_id: z.uuid() })
-export type WriteGuard = z.infer<typeof writeGuardSchema>
-export const versionInfo = {
-  version_id: z.uuid(),
-  actor_id: z.uuid(),
-  recorded_at: z.iso.datetime(),
-  operation: z.enum(["create", "update", "delete", "restore"]),
-}
 export const inventoryVersionSchema = z.strictObject({
   ...versionInfo,
   snapshot: inventoryRowSchema,

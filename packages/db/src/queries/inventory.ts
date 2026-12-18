@@ -24,28 +24,6 @@ export async function inventoryWells(tx: Transaction, scope: ProjectScope, page:
   return { total, data }
 }
 
-export async function findWell(
-  tx: Transaction,
-  scope: ProjectScope,
-  wellId: string,
-  write = false,
-) {
-  const query = tx
-    .select({ id: wells.id })
-    .from(wells)
-    .innerJoin(projects, eq(wells.project_id, projects.id))
-    .where(
-      and(
-        eq(wells.id, wellId),
-        eq(projects.id, scope.project_id),
-        eq(projects.organization_id, scope.organization_id),
-      ),
-    )
-  // Writers acquire this row first. Under READ COMMITTED later statements see prior commits.
-  const [well] = await (write ? query.for("update", { of: wells }) : query)
-  return well
-}
-
 export async function inventorySections(tx: Transaction, wellId: string, page: Page) {
   const filter = eq(sections.well_id, wellId)
   const total = await tx.$count(sections, filter)
@@ -212,7 +190,7 @@ export async function inventorySheet(
   return { rows: result.rows, total: count.rows[0].total }
 }
 
-export { findProject } from "./projects"
+export { findProject, findWell } from "./projects"
 
 type ProductFilters = {
   id?: string

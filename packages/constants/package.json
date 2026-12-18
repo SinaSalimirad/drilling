@@ -6,6 +6,7 @@
     "./member": "./src/member.constant.ts",
     "./well": "./src/well.constant.ts",
     "./rig": "./src/rig.constant.ts",
-    "./product": "./src/product.constant.ts"
+    "./product": "./src/product.constant.ts",
+    "./wellbore": "./src/wellbore.constant.ts"
   }
 }

@@ -6,7 +6,8 @@
     "./history": "./src/history.ts",
     ".": "./src/client.ts",
     "./projects": "./src/queries/projects.ts",
-    "./inventory": "./src/queries/inventory.ts"
+    "./inventory": "./src/queries/inventory.ts",
+    "./wellbore": "./src/queries/wellbore.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

@@ -28,8 +28,7 @@ import {
   writeGuardSchema,
 } from "@drilling/contracts/inventory"
 import { z } from "zod"
-import { ApiError } from "../../errors/api-error"
-import { failures, localApi } from "../../shared/local-api"
+import { failures, localProjectApi } from "../../shared/local-api"
 import {
   createInventory,
   inventoryHistory,
@@ -49,14 +48,8 @@ import {
   updateProjectProduct,
 } from "./prices"
 
-const projectId = z.uuid().safeParse(Bun.env.INVENTORY_PROJECT_ID)
-
 export function inventoryApi() {
-  return localApi()
-    .derive(({ operator }) => {
-      if (!projectId.success) throw new ApiError("ACCESS_DENIED")
-      return { editor: { ...operator, project_id: projectId.data }, leaseSeconds: 300 }
-    })
+  return localProjectApi()
     .get(
       "/wells/:well_id/sections",
       ({ editor, params, query }) => listInventorySections(editor, params.well_id, query),

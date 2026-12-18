@@ -59,7 +59,15 @@ export async function readVersion(
 export async function history(tx: Transaction, scope: ProjectScope, target: Resource, page: Page) {
   const where = scoped(scope, target)
   const data = await tx
-    .select()
+    .select({
+      id: businessVersions.id,
+      actor_id: businessVersions.actor_id,
+      operation: businessVersions.operation,
+      snapshot: businessVersions.snapshot,
+      recorded_at: businessVersions.recorded_at,
+      // Preserve the exact inclusive boundary for recorded_as_of queries.
+      recorded_at_utc: sql<string>`to_char(${businessVersions.recorded_at} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+    })
     .from(businessVersions)
     .where(where)
     .orderBy(desc(businessVersions.version))
