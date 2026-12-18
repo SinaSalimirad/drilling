@@ -64,10 +64,17 @@ export const views = [
   "Product",
   "Project",
   "Well",
+  "Unit Settings",
 ] as const
 export type View = (typeof views)[number]
 export function isDataView(view: View) {
-  return view === "Product" || view === "Inventory" || view === "Project" || view === "Well"
+  return (
+    view === "Product" ||
+    view === "Inventory" ||
+    view === "Project" ||
+    view === "Well" ||
+    view === "Unit Settings"
+  )
 }
 
 export type DialogName =
@@ -169,7 +176,12 @@ export function commandGroups(state: {
       panels,
     ],
     Data: [
-      group("Setup", view("Project", FolderPlus), view("Well", TowerControl)),
+      group(
+        "Setup",
+        view("Project", FolderPlus),
+        view("Well", TowerControl),
+        view("Unit Settings", Ruler),
+      ),
       group("Project data", open, details, inventory),
       group("Records", report, properties, unavailable("History", History)),
       panels,

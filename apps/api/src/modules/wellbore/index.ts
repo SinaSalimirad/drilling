@@ -98,3 +98,4 @@ export function wellboreApi() {
       },
     )
 }
+export { changeName, createWellbore }

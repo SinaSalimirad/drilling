@@ -29,6 +29,7 @@
         "@drilling/api": "workspace:*",
         "@drilling/contracts": "workspace:*",
         "@drilling/ui": "workspace:*",
+        "@drilling/units": "workspace:*",
         "@elysiajs/eden": "^1.4.9",
         "@fontsource-variable/geist": "^5.3.1",
         "@tanstack/react-form": "^1.33.6",
@@ -66,6 +67,7 @@
       "name": "@drilling/db",
       "dependencies": {
         "@drilling/constants": "workspace:*",
+        "@drilling/units": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "pg": "^8.23.1",
       },

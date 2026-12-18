@@ -21,7 +21,7 @@ Inventory or to the wellbore API.
 | WB-001 | One [wellbores table](../../packages/db/src/schemas/wellbore.schema.ts) represents roots, sidetracks and nested sidetracks. |
 | WB-002 | A well can remain empty until manual root creation. One root at most. Each branch has one existing same-well parent. Siblings and nesting have no application depth cap. |
 | WB-003 | A sidetrack references its parent and a measured depth along that path. No section or survey ID is required. |
-| WB-004 | Record continuous MD from the well reference, qualified by path. Original and canonical MD both use feet in phase 1. No local depth column, datum, TVD or TVDSS inference. |
+| WB-004 | Record continuous MD from the well reference, qualified by path. After [migration 0004](UNITS.md), original MD supports ft and m. Canonical MD stays in feet. No local depth column, datum, TVD or TVDSS inference. |
 | WB-005 | Require one of `planned`, `drilling`, `suspended`, `completed`, `abandoned` at creation. Status is independent of permission, parent status and deletion. Changes await approved transitions. |
 | WB-006 | Future effective geometry will resolve applicable ancestor components by reference, preserving source and version identity. No inheritance is inferred from kickoff alone. |
 | WB-007 | Future Actual and Planned sets remain independent. Explicit links may support comparison. Storage, cardinality and matching rules are deferred. Unmatched records must remain identifiable. |
@@ -65,7 +65,7 @@ Create a root with a trimmed name of 1–128 characters, explicit status and bot
 ```
 
 For a child, set `parent_wellbore_id` to the parent's UUID and supply
-`kickoff_md` as an object such as `{"value":1800.5,"unit":"ft"}`. The client cannot set
+`kickoff_md` as an object such as `{"value":1800.5,"unit":"ft"}` or `{"value":3048,"unit":"m"}`. The client cannot set
 IDs, canonical MD, versions or authorization scope. The service derives `kickoff_md_ft`
 and stores it together with the original value and unit using double precision without rounding.
 MD must be finite, nonnegative and at least the parent's kickoff when present. Equality is allowed.

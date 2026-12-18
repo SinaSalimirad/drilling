@@ -107,8 +107,17 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
   const { demo, tree, catalogQuery } = w
   const rows = demo ? [] : (catalogQuery.data?.wells ?? [])
   const name = demo ? (w.well === "sample" ? "SF-024" : "SF-025") : w.current?.name
-  const failed = !demo && (catalogQuery.isError ? catalogQuery : tree.isError ? tree : null)
-  const pending = !demo && (catalogQuery.isPending || (!!w.well && tree.isPending))
+  const failed =
+    !demo &&
+    (catalogQuery.isError
+      ? catalogQuery
+      : tree.isError
+        ? tree
+        : w.well && w.preferences.isError
+          ? w.preferences
+          : null)
+  const pending =
+    !demo && (catalogQuery.isPending || (!!w.well && (tree.isPending || w.preferences.isPending)))
   const remoteDialog =
     !demo &&
     ["New wellbore", "New sidetrack", "Rename wellbore", "Wellbore history"].includes(
@@ -173,7 +182,9 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
               {w.saved.status} · v{w.saved.version}
             </span>
             {w.saved.kickoff_md_ft !== null && (
-              <span>KOP {w.saved.kickoff_md_ft} ft · Parent extent unverified</span>
+              <span>
+                KOP {w.units.md(w.saved.kickoff_md_ft)} {w.units.depth} · Parent extent unverified
+              </span>
             )}
           </>
         )}
@@ -183,7 +194,10 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             disabled={pending}
             onClick={() => {
               void catalogQuery.refetch()
-              if (w.well) void tree.refetch()
+              if (w.well) {
+                void tree.refetch()
+                void w.preferences.refetch()
+              }
             }}
           >
             Refresh

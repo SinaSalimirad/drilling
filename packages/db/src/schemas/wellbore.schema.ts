@@ -1,4 +1,5 @@
 import { WELLBORE_STATUSES } from "@drilling/constants/wellbore"
+import { METRES_PER_FOOT } from "@drilling/units"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -53,7 +54,8 @@ export const wellbores = pgTable(
   (${t.parent_wellbore_id} is null and ${t.kickoff_md_value} is null and ${t.kickoff_md_unit} is null and ${t.kickoff_md_ft} is null)
   or (${t.parent_wellbore_id} is not null and ${t.parent_wellbore_id} <> ${t.id}
   and ${t.kickoff_md_value} is not null and ${t.kickoff_md_unit} is not null and ${t.kickoff_md_ft} is not null
-  and ${t.kickoff_md_unit} = 'ft' and ${t.kickoff_md_value} = ${t.kickoff_md_ft}
+  and ((${t.kickoff_md_unit} = 'ft' and ${t.kickoff_md_value} = ${t.kickoff_md_ft})
+    or (${t.kickoff_md_unit} = 'm' and ${t.kickoff_md_value} / ${sql.raw(String(METRES_PER_FOOT))}::double precision = ${t.kickoff_md_ft}))
   and ${t.kickoff_md_ft} >= 0 and ${t.kickoff_md_ft} < 'Infinity'::double precision)`,
     ),
   ],

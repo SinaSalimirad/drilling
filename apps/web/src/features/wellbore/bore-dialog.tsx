@@ -6,6 +6,7 @@ import {
 } from "@drilling/contracts/wellbore"
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
+import { DEPTH_UNITS, fromCanonical, toCanonical } from "@drilling/units"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
@@ -20,6 +21,7 @@ export function BoreDialog({ w }: { w: Workspace }) {
   const client = useQueryClient()
   const [target] = useState(w.saved)
   const [wellId] = useState(w.well)
+  const [depthUnit] = useState(w.units.depth)
   const close = () => w.edit(null)
   const saved: Saved = async (row) => {
     await client.cancelQueries({ queryKey: ["wellbores", row.well_id] })
@@ -40,6 +42,7 @@ export function BoreDialog({ w }: { w: Workspace }) {
   if (w.editor === "New wellbore" || (w.editor === "New sidetrack" && target))
     return (
       <CreateDialog
+        unit={depthUnit}
         wellId={wellId}
         parent={w.editor === "New sidetrack" ? target : undefined}
         saved={saved}
@@ -55,11 +58,12 @@ export function BoreDialog({ w }: { w: Workspace }) {
 
 type Actions = { saved: Saved; close: () => void }
 function CreateDialog({
+  unit,
   wellId,
   parent,
   saved,
   close,
-}: Actions & { wellId: string; parent?: Wellbore }) {
+}: Actions & { unit: string; wellId: string; parent?: Wellbore }) {
   const save = useMutation({
     mutationFn: (input: CreateWellbore) => create(wellId, input),
     onSuccess: saved,
@@ -67,13 +71,19 @@ function CreateDialog({
   })
   const min = parent?.kickoff_md_ft ?? 0
   const form = useForm({
-    defaultValues: { name: "", status: "", md: "" },
+    defaultValues: { name: "", status: "", md: "", unit },
     validators: {
       onSubmit: ({ value }) => {
         if (!value.name.trim()) return "Enter a wellbore name."
         if (!value.status) return "Select an initial status."
-        if (parent && (!value.md || !Number.isFinite(Number(value.md)) || Number(value.md) < min))
-          return `Enter a kickoff MD of at least ${min} ft.`
+        if (parent) {
+          try {
+            if (!value.md || toCanonical("depth", Number(value.md), value.unit) < min)
+              return `Enter a kickoff MD of at least ${fromCanonical("depth", min, value.unit)} ${value.unit}.`
+          } catch {
+            return "Enter a finite kickoff depth within the supported range."
+          }
+        }
       },
     },
     onSubmit: ({ value }) => {
@@ -81,7 +91,7 @@ function CreateDialog({
         name: value.name,
         status: value.status,
         parent_wellbore_id: parent?.id ?? null,
-        kickoff_md: parent ? { value: Number(value.md), unit: "ft" } : null,
+        kickoff_md: parent ? { value: Number(value.md), unit: value.unit } : null,
       })
       if (result.success && !save.isPending) save.mutate(result.data)
     },
@@ -140,27 +150,57 @@ function CreateDialog({
           )}
         </form.Field>
         {parent && (
-          <form.Field name="md">
-            {(f) => (
-              <label className="grid gap-1">
-                Continuous kickoff MD (ft)
-                <input
-                  className="control"
-                  required
-                  type="number"
-                  step="any"
-                  min={min}
-                  disabled={save.isPending}
-                  value={f.state.value}
-                  onChange={(e) => f.handleChange(e.target.value)}
-                />
-                <span className="text-xs text-muted-foreground">
-                  Minimum {min} ft. Parent extent is unverified. Kickoff cannot be changed after
-                  creation.
-                </span>
-              </label>
-            )}
-          </form.Field>
+          <>
+            <form.Field name="unit">
+              {(f) => (
+                <label className="grid gap-1">
+                  Kickoff MD unit
+                  <select
+                    className="control"
+                    disabled={save.isPending}
+                    value={f.state.value}
+                    onChange={(event) => {
+                      const current = form.state.values.md
+                      if (
+                        current &&
+                        !window.confirm("Change the input unit and clear the entered depth?")
+                      )
+                        return
+                      form.setFieldValue("md", "")
+                      f.handleChange(event.target.value)
+                    }}
+                  >
+                    {DEPTH_UNITS.map((id) => (
+                      <option key={id}>{id}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </form.Field>
+            <form.Field name="md">
+              {(f) => (
+                <label className="grid gap-1">
+                  Continuous kickoff MD
+                  <input
+                    className="control"
+                    required
+                    type="number"
+                    step="any"
+                    min={0}
+                    disabled={save.isPending}
+                    value={f.state.value}
+                    onChange={(e) => f.handleChange(e.target.value)}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    <form.Subscribe selector={(s) => s.values.unit}>
+                      {(id) => `Minimum ${fromCanonical("depth", min, id)} ${id}. `}
+                    </form.Subscribe>
+                    Parent extent is unverified. Kickoff cannot be changed after creation.
+                  </span>
+                </label>
+              )}
+            </form.Field>
+          </>
         )}
         <form.Subscribe selector={(s) => s.errors}>
           {(errors) => errors[0] && <p role="alert">{errors[0]}</p>}

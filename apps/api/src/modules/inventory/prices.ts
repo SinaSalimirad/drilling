@@ -10,7 +10,7 @@ import {
   restoreInventorySchema,
   updateProjectProductSchema,
 } from "@drilling/contracts/inventory"
-import { db, type Transaction } from "@drilling/db"
+import { type DB, db, type Transaction } from "@drilling/db"
 import {
   acquireLock,
   type Editor,
@@ -70,11 +70,12 @@ export function changePrice(
   editor: Editor,
   id: string,
   body: z.infer<typeof priceUpdateSchema> | z.infer<typeof restoreInventorySchema>,
+  executor: DB | Transaction = db,
 ) {
   const input =
     "version_id" in body ? restoreInventorySchema.parse(body) : priceUpdateSchema.parse(body)
   const target: Resource = { entity: "project_product", entity_id: id }
-  return db.transaction(async (tx) => {
+  return executor.transaction(async (tx) => {
     const current = await projectProduct(tx, editor, id, true)
     if (!current) throw new ApiError("RESOURCE_NOT_FOUND")
     await verifyEdit(tx, editor, target, input, current.version)
@@ -134,9 +135,10 @@ const pageForOne = { limit: 1, offset: 0 }
 export function createProjectProduct(
   editor: Editor,
   body: z.infer<typeof createProjectProductSchema>,
+  executor: DB | Transaction = db,
 ) {
   const { product, origin } = createProjectProductSchema.parse(body)
-  return db.transaction(
+  return executor.transaction(
     async (tx) => {
       const id = await addProjectProduct(tx, editor, product, {
         origin,

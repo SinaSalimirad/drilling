@@ -11,23 +11,14 @@ import {
   wellboreSchema,
 } from "@drilling/contracts/wellbore"
 import { api } from "../../lib/api"
-import { listWells } from "../../lib/project-wells"
+
+export { catalog } from "../../lib/project-wells"
 
 export function message(error: unknown) {
   const result = errorResponse.safeParse(error)
   return result.success
     ? (result.data.issues?.[0]?.message ?? result.data.message)
     : "Could not verify the server response. Refresh before trying again."
-}
-export async function catalog(signal: AbortSignal) {
-  const first = await listWells(1, signal)
-  const wells = [...first.data]
-  for (let page = 2; page <= first.total_pages; page++) {
-    const next = await listWells(page, signal)
-    if (next.project.id !== first.project.id) throw new Error("Project changed")
-    wells.push(...next.data)
-  }
-  return { project: first.project, wells }
 }
 const collection = (well_id: string) => api.wells({ well_id }).wellbores
 const item = (row: Wellbore) => collection(row.well_id)({ wellbore_id: row.id })

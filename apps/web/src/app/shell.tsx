@@ -49,7 +49,12 @@ export function Shell({
   const [explorer, setExplorer] = useState(() => window.innerWidth >= 1024)
   const [inspector, setInspector] = useState(false)
   const [width, setWidth] = useState(260)
-  const [view, show] = useState<View>("Daily report")
+  const [view, setView] = useState<View>("Daily report")
+  const canLeave = useRef<(() => boolean) | null>(null)
+  function show(next: View) {
+    if (view !== next && canLeave.current && !canLeave.current()) return
+    setView(next)
+  }
   const projectView = isDataView(view)
   const [dialog, open] = useState<DialogName | null>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -157,6 +162,7 @@ export function Shell({
               </div>
             )}
             <Workspace
+              canLeave={canLeave}
               view={view}
               show={show}
               selection={selection}
@@ -200,8 +206,8 @@ export function Shell({
             <span>
               {studio.demo ? "Sample" : "Wellbore"} · {studio.bore?.name ?? "No bore selected"}
             </span>
-            <span>MD · ft</span>
-            <span>Diameter · in</span>
+            <span>MD · {studio.units.depth}</span>
+            <span>Diameter · {studio.units.diameter}</span>
           </>
         ) : projectView ? (
           <span>
@@ -230,7 +236,7 @@ export function Shell({
         )}
         <span className="ml-auto">
           <Ruler />
-          Oilfield
+          {geometry || view === "Unit Settings" ? "Units" : "Oilfield"}
         </span>
         <span>
           {geometry

@@ -9,7 +9,7 @@ function Branch({ row, byParent }: { row: Wellbore; byParent: Map<string | null,
   return (
     <li className="break-words border-l py-1 pl-3">
       <strong>{row.name}</strong> · {row.status} · v{row.version}
-      {row.kickoff_md_ft !== null && ` · KOP ${row.kickoff_md_ft} ft`}
+      {row.kickoff_md && ` · KOP ${row.kickoff_md.value} ${row.kickoff_md.unit}`}
       <ul>
         {byParent.get(row.id)?.map((child) => (
           <Branch key={child.id} row={child} byParent={byParent} />

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
+import { fetchSettings, settingsKey } from "../units"
 import { type Bore, type Draft, empty, lineage, type Section, sample } from "./geometry"
+import { measurements } from "./measurements"
 
 export type Editor =
   | "New wellbore"
@@ -34,7 +36,16 @@ export function useWorkspace(active: boolean) {
     queryFn: async ({ signal }) => (await import("./api")).hierarchy(well, signal),
     retry: false,
   })
-  const ready = demo || (!!well && tree.isSuccess && catalogQuery.isSuccess)
+  const target = { scope: "geometry", owner_id: well } as const
+  const preferences = useQuery({
+    queryKey: settingsKey(target),
+    enabled: active && !demo && !!well,
+    queryFn: ({ signal }) => fetchSettings(target, signal),
+    retry: false,
+  })
+  const units = measurements(demo ? undefined : preferences.data?.effective)
+  const ready =
+    demo || (!!well && tree.isSuccess && catalogQuery.isSuccess && preferences.isSuccess)
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({ sample })
   const draft = drafts[well] ?? empty
@@ -149,6 +160,8 @@ export function useWorkspace(active: boolean) {
     project,
     demo,
     ready,
+    units,
+    preferences,
     saved,
     tree,
     catalogQuery,

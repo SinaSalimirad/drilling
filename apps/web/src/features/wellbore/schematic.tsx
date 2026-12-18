@@ -1,7 +1,7 @@
 import { Button } from "@drilling/ui/components/button"
 import { Grid2x2, Maximize, Minus, Plus, Ruler } from "lucide-react"
 import { useRef } from "react"
-import { type Bore, fmt, lineage, type Section } from "./geometry"
+import { type Bore, lineage, type Section } from "./geometry"
 import type { Workspace } from "./use-workspace"
 
 function interactive(label: string, run: () => void) {
@@ -63,7 +63,7 @@ function Topology({ w }: { w: Workspace }) {
               {b.kickoff === null
                 ? "Root"
                 : w.depth
-                  ? `Kickoff · ${fmt(b.kickoff)} ft`
+                  ? `Kickoff · ${w.units.md(b.kickoff)} ${w.units.depth}`
                   : "Sidetrack"}
               {current ? " · Selected" : ""}
             </text>
@@ -105,14 +105,14 @@ function Profile({ w }: { w: Workspace }) {
       <path d="M154 34V414" stroke="var(--muted-foreground)" strokeDasharray="2 5" />
       {w.depth && (
         <text x={6} y={19} fontSize={11}>
-          MD · ft
+          MD · {w.units.depth}
         </text>
       )}
       {Array.from({ length: 6 }, (_, i) => i).map((i) => (
         <g key={i}>
           {w.depth && (
             <text x={47} y={38 + i * 74.4} fontSize={10} textAnchor="end">
-              {Number((max * (i / 5)).toPrecision(5))}
+              {w.units.md(max * (i / 5))}
             </text>
           )}
           {w.grid && i > 0 && <path d={`M52 ${34 + i * 74.4}H350`} stroke="var(--border)" />}
@@ -130,7 +130,7 @@ function Profile({ w }: { w: Workspace }) {
             : inherited
               ? "var(--muted-foreground)"
               : "var(--foreground)"
-        const label = `${w.bores.find((b) => b.id === s.owner)?.name} · ${s.layer} ${s.kind} · ${s.diameter} in · ${s.top}–${s.bottom} ft`
+        const label = `${w.bores.find((b) => b.id === s.owner)?.name} · ${s.layer} ${s.kind} · ${w.units.dia(s.diameter)} ${w.units.diameter} · ${w.units.md(s.top)}–${w.units.md(s.bottom)} ${w.units.depth}`
         return (
           <g key={s.id} {...interactive(label, () => w.pick(s, true))} stroke={color} fill={color}>
             <title>{label}</title>
@@ -171,11 +171,11 @@ function Profile({ w }: { w: Workspace }) {
             <g key={b.id} transform={`translate(62 ${y(b.kickoff)})`}>
               <path d="M0 -4L4 0 0 4 -4 0Z" fill="var(--primary)" />
               <title>
-                Kickoff · {b.name} · {b.kickoff} ft
+                Kickoff · {b.name} · {w.units.md(b.kickoff)} {w.units.depth}
               </title>
               {w.depth && (
                 <text x={-5} y={15} fontSize={10} className="fill-primary">
-                  K {fmt(b.kickoff)}
+                  K {w.units.md(b.kickoff)}
                 </text>
               )}
             </g>
@@ -203,7 +203,10 @@ function Profile({ w }: { w: Workspace }) {
               strokeDasharray={plan ? "3 3" : undefined}
             />
             <text x={259} y={pos + 4} fontSize={11}>
-              {plan ? "P" : "A"} {w.depth ? `${fmt(s.bottom)} ft` : `${s.diameter}″`}
+              {plan ? "P" : "A"}{" "}
+              {w.depth
+                ? `${w.units.md(s.bottom)} ${w.units.depth}`
+                : `${w.units.dia(s.diameter)} ${w.units.diameter}`}
               {s.owner !== w.bore?.id ? " *" : ""}
             </text>
           </g>

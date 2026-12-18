@@ -188,6 +188,3 @@ export function lineage(bores: Bore[], bore?: Bore) {
   }
   return path
 }
-export function fmt(value: number) {
-  return value.toLocaleString("en-US", { maximumFractionDigits: 20 })
-}

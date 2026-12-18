@@ -16,7 +16,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react"
-import { comparison, fmt, type Section } from "./geometry"
+import { comparison, type Section } from "./geometry"
 import type { Workspace } from "./use-workspace"
 
 export function GeometryTable({ w }: { w: Workspace }) {
@@ -37,14 +37,14 @@ export function GeometryTable({ w }: { w: Workspace }) {
           id={i === 0 ? `geometry-${s.id}` : undefined}
           tabIndex={i === 0 ? 0 : -1}
           className="w-full scroll-m-16 px-1 py-2 text-right hover:underline aria-pressed:font-semibold aria-pressed:text-primary"
-          aria-label={`${s.layer} ${s.kind}, ${s.diameter} in, ${s.top} to ${s.bottom} ft`}
+          aria-label={`${s.layer} ${s.kind}, ${w.units.dia(s.diameter)} ${w.units.diameter}, ${w.units.md(s.top)} to ${w.units.md(s.bottom)} ${w.units.depth}`}
           aria-pressed={selected === s}
           onClick={(e) => {
             e.stopPropagation()
             w.pick(s)
           }}
         >
-          {fmt(n)}
+          {i === 0 ? w.units.dia(n) : w.units.md(n)}
         </button>
       </TableCell>
     ))
@@ -79,7 +79,9 @@ export function GeometryTable({ w }: { w: Workspace }) {
             <span key={layer}>
               {layer} max MD{" "}
               <b className="font-semibold text-foreground">
-                {list.length ? `${fmt(Math.max(...list.map((s) => s.bottom)))} ft` : "—"}
+                {list.length
+                  ? `${w.units.md(Math.max(...list.map((s) => s.bottom)))} ${w.units.depth}`
+                  : "—"}
               </b>
             </span>
           )
@@ -107,16 +109,21 @@ export function GeometryTable({ w }: { w: Workspace }) {
             <TableHead rowSpan={2} className="border-l">
               Δ MD
               <br />
-              ft
+              {w.units.depth}
             </TableHead>
           </TableRow>
           <TableRow>
             {["Actual", "Planned"].flatMap((layer) =>
-              ["Ø in", "Top ft", "Bottom ft"].map((label) => (
-                <TableHead key={layer + label} className={label === "Ø in" ? "border-l" : ""}>
-                  {label}
-                </TableHead>
-              )),
+              [`Ø ${w.units.diameter}`, `Top ${w.units.depth}`, `Bottom ${w.units.depth}`].map(
+                (label) => (
+                  <TableHead
+                    key={layer + label}
+                    className={label.startsWith("Ø") ? "border-l" : ""}
+                  >
+                    {label}
+                  </TableHead>
+                ),
+              ),
             )}
           </TableRow>
         </TableHeader>
@@ -182,7 +189,7 @@ export function GeometryTable({ w }: { w: Workspace }) {
                       {cells(planned)}
                       <TableCell className="border-l text-center">
                         {actual && planned ? (
-                          fmt(actual.bottom - planned.bottom)
+                          w.units.md(actual.bottom - planned.bottom)
                         ) : (
                           <span className="px-1 text-[11px]">Unmatched</span>
                         )}
@@ -209,10 +216,12 @@ export function GeometryTable({ w }: { w: Workspace }) {
           <div className="flex flex-wrap items-center gap-2">
             <div className="mr-auto">
               <strong>
-                {selected.layer} · {fmt(selected.diameter)}″ {selected.kind}
+                {selected.layer} · {w.units.dia(selected.diameter)} {w.units.diameter}{" "}
+                {selected.kind}
               </strong>
               <p className="mt-1 text-muted-foreground">
-                {source.name} · MD {fmt(selected.top)} – {fmt(selected.bottom)} ft
+                {source.name} · MD {w.units.md(selected.top)} – {w.units.md(selected.bottom)}{" "}
+                {w.units.depth}
               </p>
             </div>
             {w.editable ? (

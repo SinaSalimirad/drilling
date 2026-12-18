@@ -12,7 +12,7 @@ import {
   type WriteGuard,
   writeGuardSchema,
 } from "@drilling/contracts/inventory"
-import { db, type Transaction } from "@drilling/db"
+import { type DB, db, type Transaction } from "@drilling/db"
 import {
   type Editor,
   history,
@@ -121,9 +121,10 @@ export function createInventory(
   editor: Editor,
   wellId: string,
   body: z.infer<typeof createInventorySchema>,
+  executor: DB | Transaction = db,
 ) {
   const input = createInventorySchema.parse(body)
-  return db.transaction(
+  return executor.transaction(
     async (tx) => {
       if (
         !(await findWell(tx, editor, wellId, true)) ||

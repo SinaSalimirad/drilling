@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./units": "./src/queries/unit-preferences.ts",
+    "./seed": "./src/seed/demo.ts",
     "./history": "./src/history.ts",
     ".": "./src/client.ts",
     "./projects": "./src/queries/projects.ts",
@@ -14,6 +16,7 @@
     "migrate": "bun --env-file=../../.env src/migrate.ts"
   },
   "dependencies": {
+    "@drilling/units": "workspace:*",
     "@drilling/constants": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"

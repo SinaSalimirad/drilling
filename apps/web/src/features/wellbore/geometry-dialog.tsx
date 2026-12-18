@@ -1,6 +1,7 @@
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
 import { useForm } from "@tanstack/react-form"
+import { useState } from "react"
 import { kinds } from "./geometry"
 import type { Workspace } from "./use-workspace"
 
@@ -20,6 +21,7 @@ function actions(cancel: () => void, submit: string) {
 
 export function GeometryDialog({ w }: { w: Workspace }) {
   const { editor, bore, selected } = w
+  const [units] = useState(w.units)
   const modifying = editor === "Edit section"
   const record = modifying ? selected : undefined
   const branch = editor === "New sidetrack"
@@ -31,9 +33,9 @@ export function GeometryDialog({ w }: { w: Workspace }) {
       kickoff: "",
       layer: record?.layer ?? "Actual",
       kind: record?.kind ?? "Open hole",
-      diameter: record?.diameter.toString() ?? "",
-      top: record?.top.toString() ?? "",
-      bottom: record?.bottom.toString() ?? "",
+      diameter: units.input("diameter", record?.diameter),
+      top: units.input("depth", record?.top),
+      bottom: units.input("depth", record?.bottom),
     },
     validators: {
       onSubmit: ({ value: v }) => {
@@ -51,6 +53,18 @@ export function GeometryDialog({ w }: { w: Workspace }) {
           Number(v.bottom) <= Number(v.top)
         )
           return "For this drawing, enter a positive diameter and a bottom MD greater than the non-negative top MD."
+        if (!creatingBore) {
+          try {
+            if (
+              units.canonical("diameter", v.diameter, record?.diameter) <= 0 ||
+              units.canonical("depth", v.top, record?.top) >=
+                units.canonical("depth", v.bottom, record?.bottom)
+            )
+              return "Check diameter and section depths."
+          } catch {
+            return "Measurement exceeds the supported range."
+          }
+        }
         return undefined
       },
     },
@@ -69,9 +83,9 @@ export function GeometryDialog({ w }: { w: Workspace }) {
           owner: bore.id,
           layer: v.layer,
           kind: v.kind,
-          diameter: Number(v.diameter),
-          top: Number(v.top),
-          bottom: Number(v.bottom),
+          diameter: units.canonical("diameter", v.diameter, record?.diameter),
+          top: units.canonical("depth", v.top, record?.top),
+          bottom: units.canonical("depth", v.bottom, record?.bottom),
         })
     },
   })
@@ -183,15 +197,17 @@ export function GeometryDialog({ w }: { w: Workspace }) {
                     {key === "diameter" ? (
                       <form.Subscribe selector={(s) => s.values.kind}>
                         {(kind) =>
-                          kind === "Open hole" ? "Hole diameter (in)" : "Outside diameter (in)"
+                          kind === "Open hole"
+                            ? `Hole diameter (${units.diameter})`
+                            : `Outside diameter (${units.diameter})`
                         }
                       </form.Subscribe>
                     ) : key === "kickoff" ? (
                       "Kickoff MD (ft)"
                     ) : key === "top" ? (
-                      "Top MD (ft)"
+                      `Top MD (${units.depth})`
                     ) : (
-                      "Bottom MD (ft)"
+                      `Bottom MD (${units.depth})`
                     )}
                     <input
                       type="number"

@@ -1,10 +1,10 @@
 import { WELLBORE_STATUSES } from "@drilling/constants/wellbore"
-import { MD_UNIT } from "@drilling/units/depth"
+import { DEPTH_UNITS, MD_UNIT, toCanonical } from "@drilling/units"
 import { z } from "zod"
 import { versionInfo, writeGuardSchema } from "../editing.contract"
 import { pageInfo, pageQuery } from "../page.contract"
 
-export { pageQuery, WELLBORE_STATUSES }
+export { MD_UNIT, pageQuery, WELLBORE_STATUSES }
 
 const name = z
   .string()
@@ -13,7 +13,18 @@ const name = z
   .max(128)
   .refine((value) => !value.includes("\0"))
 const depth = z.number().finite().nonnegative()
-const kickoff = z.strictObject({ value: depth, unit: z.literal(MD_UNIT) })
+const measurement = z.strictObject({ value: depth, unit: z.enum(DEPTH_UNITS) })
+function canonicalDepth({ value, unit }: z.infer<typeof measurement>) {
+  try {
+    return toCanonical("depth", value, unit)
+  } catch {
+    return null
+  }
+}
+const kickoff = measurement.refine(
+  (input) => canonicalDepth(input) !== null,
+  "Kickoff depth exceeds the supported range.",
+)
 const metadata = z.strictObject({ name, status: z.enum(WELLBORE_STATUSES) })
 const main = metadata.extend({ parent_wellbore_id: z.null(), kickoff_md: z.null() })
 const branch = metadata.extend({ parent_wellbore_id: z.uuid(), kickoff_md: kickoff })
@@ -46,7 +57,9 @@ export const wellboreSchema = z.union([
   }),
   branch
     .extend({ ...identity, kickoff_md_ft: depth, parent_extent_check: z.literal("unverified") })
-    .refine((b) => b.kickoff_md.value === b.kickoff_md_ft && b.parent_wellbore_id !== b.id),
+    .refine(
+      (b) => canonicalDepth(b.kickoff_md) === b.kickoff_md_ft && b.parent_wellbore_id !== b.id,
+    ),
 ])
 export type Wellbore = z.infer<typeof wellboreSchema>
 export const wellborePageSchema = z.strictObject({ ...pageInfo, data: z.array(wellboreSchema) })

@@ -10,7 +10,7 @@ import {
   type wellboreQuery,
   wellboreSchema,
 } from "@drilling/contracts/wellbore"
-import { db, type Transaction } from "@drilling/db"
+import { type DB, db, type Transaction } from "@drilling/db"
 import {
   acquireLock,
   type Editor,
@@ -96,8 +96,13 @@ export function getWellbore(editor: Editor, wellId: string, id: string) {
   return db.transaction(async (tx) => present(await requireBore(tx, editor, wellId, id)), readOnly)
 }
 
-export function createWellbore(editor: Editor, wellId: string, input: CreateWellbore) {
-  return db.transaction(async (tx) => {
+export function createWellbore(
+  editor: Editor,
+  wellId: string,
+  input: CreateWellbore,
+  executor: DB | Transaction = db,
+) {
+  return executor.transaction(async (tx) => {
     const well = await requireWell(tx, editor, wellId, true)
     const md = input.kickoff_md
     const ft = md === null ? null : measuredDepthFeet(md.value, md.unit)
@@ -152,8 +157,14 @@ export function wellboreHistory(
   }, readOnly)
 }
 
-export function changeName(editor: Editor, wellId: string, id: string, input: Rename | Restore) {
-  return db.transaction(async (tx) => {
+export function changeName(
+  editor: Editor,
+  wellId: string,
+  id: string,
+  input: Rename | Restore,
+  executor: DB | Transaction = db,
+) {
+  return executor.transaction(async (tx) => {
     const row = await requireBore(tx, editor, wellId, id, true)
     const resource = target(row.id)
     await verifyEdit(tx, editor, resource, input, row.version)
