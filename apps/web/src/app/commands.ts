@@ -2,6 +2,7 @@ import {
   Activity,
   Archive,
   Beaker,
+  Box,
   Boxes,
   Calculator,
   CalendarDays,
@@ -20,22 +21,28 @@ import {
   GitBranch,
   History,
   Layers,
-  ListFilter,
   type LucideIcon,
+  Maximize,
+  Network,
   Package,
   PanelLeft,
   PanelRight,
+  Pencil,
+  Plus,
   Printer,
+  RotateCcw,
   Ruler,
   Settings,
   ShieldCheck,
   Table2,
   TowerControl,
+  Trash2,
   UserRound,
   Users,
   Workflow,
   Wrench,
 } from "lucide-react"
+import type { WellboreWorkspace } from "../features/wellbore"
 
 export const modules = [
   "Home",
@@ -84,6 +91,7 @@ export type Group = { label: string; commands: Command[] }
 
 export function commandGroups(state: {
   view: View
+  geometry?: WellboreWorkspace
   hasPreview: boolean
   explorer: boolean
   inspector: boolean
@@ -178,16 +186,9 @@ export function commandGroups(state: {
       daily,
       panels,
     ],
-    Geometry: [
-      well,
-      group(
-        "Geometry",
-        unavailable("Wellbores", GitBranch),
-        unavailable("Surveys", Ruler),
-        unavailable("Sections", ListFilter),
-      ),
-      panels,
-    ],
+    Geometry: state.geometry
+      ? geometryGroups(state.geometry)
+      : [group("Geometry", unavailable("Surveys", Ruler))],
     Equipment: [
       well,
       group(
@@ -231,4 +232,98 @@ export function commandGroups(state: {
       panels,
     ],
   }
+}
+
+function geometryGroups(w: WellboreWorkspace): Group[] {
+  const missing = !w.bore ? "Select or create a wellbore" : undefined
+  const readOnly = !w.editable ? "Select an owned section" : undefined
+  return [
+    {
+      label: "Wellbores",
+      commands: [
+        {
+          label: "Explorer",
+          icon: PanelLeft,
+          active: w.explorer,
+          disabled: missing,
+          run: () => w.toggleExplorer(!w.explorer),
+        },
+        {
+          label: "New wellbore",
+          icon: FilePlus2,
+          disabled: w.bore ? "Root already exists" : !w.well ? "Select a well" : undefined,
+          run: () => w.edit("New wellbore"),
+        },
+        {
+          label: "New sidetrack",
+          icon: GitBranch,
+          disabled: missing,
+          run: () => w.edit("New sidetrack"),
+        },
+      ],
+    },
+    {
+      label: "Geometry",
+      commands: [
+        { label: "Add section", icon: Plus, disabled: missing, run: () => w.edit("Add section") },
+        {
+          label: "Edit section",
+          icon: Pencil,
+          disabled: readOnly,
+          run: () => w.edit("Edit section"),
+        },
+        { label: "Remove", icon: Trash2, disabled: readOnly, run: () => w.edit("Remove section") },
+        {
+          label: "History",
+          icon: History,
+          disabled: "Version history unavailable in local drafts",
+          run: () => {},
+        },
+      ],
+    },
+    {
+      label: "Schematic",
+      commands: [
+        {
+          label: "Selected bore",
+          icon: Layers,
+          active: !w.full,
+          disabled: missing,
+          run: () => {
+            w.setFull(false)
+            w.fit()
+          },
+        },
+        {
+          label: "Full well",
+          icon: Network,
+          active: w.full,
+          disabled: missing,
+          run: () => {
+            w.setFull(true)
+            w.fit()
+          },
+        },
+        { label: "Fit view", icon: Maximize, disabled: missing, run: w.fit },
+        {
+          label: "Depth labels",
+          icon: Ruler,
+          active: w.depth,
+          disabled: missing,
+          run: () => w.setDepth(!w.depth),
+        },
+        { label: "3D", icon: Box, disabled: "3D viewer unavailable", run: () => {} },
+      ],
+    },
+    ...(w.well === "sample"
+      ? [
+          {
+            label: "Preview",
+            commands: [
+              { label: "Reset sample", icon: RotateCcw, run: () => w.edit("Reset sample") },
+            ],
+          },
+        ]
+      : []),
+  ]
 }

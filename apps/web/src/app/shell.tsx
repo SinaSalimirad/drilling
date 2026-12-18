@@ -9,6 +9,7 @@ import {
   Unplug,
 } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
+import { useWellbore, Wellbore } from "../features/wellbore"
 import {
   type Command,
   commandGroups,
@@ -41,6 +42,8 @@ export function Shell({
   select: (tab: Module) => void
   canPrint: boolean
 }) {
+  const geometry = active === "Geometry"
+  const studio = useWellbore()
   const selection = useContextSelection()
   const [layout, setLayout] = useState<Layout>("Expanded")
   const [explorer, setExplorer] = useState(() => window.innerWidth >= 1024)
@@ -63,18 +66,24 @@ export function Shell({
     return () => narrow.removeEventListener("change", closeOverlays)
   }, [])
   function toggleExplorer() {
+    if (geometry) return studio.toggleExplorer(!studio.explorer)
     if (projectView) return
     if (window.innerWidth < 1024) setInspector(false)
     setExplorer((value) => !value)
   }
   function toggleInspector() {
+    if (geometry) return
     if (projectView) return
     if (window.innerWidth < 1024) setExplorer(false)
     setInspector((value) => !value)
   }
   const groups = commandGroups({
     view,
-    show,
+    show: (next) => {
+      show(next)
+      if (geometry) select("Home")
+    },
+    geometry: geometry ? studio : undefined,
     hasPreview: selection.hasPreview,
     explorer,
     inspector,
@@ -89,7 +98,7 @@ export function Shell({
     icon: Columns2,
     run: () => select(tab),
   }))
-  for (const group of Object.values(groups).flat()) {
+  for (const group of geometry ? groups.Geometry : Object.values(groups).flat()) {
     for (const command of group.commands) {
       if (!commands.some((item) => item.label === command.label)) commands.push(command)
     }
@@ -128,53 +137,71 @@ export function Shell({
         layout={layout}
         setLayout={setLayout}
       />
-      {!projectView && <ContextBar selection={selection} />}
-      <div className="relative flex min-h-40 flex-1">
-        {projectView ? null : explorer ? (
-          <aside aria-label="Project Explorer" className="side-panel left-0 w-56 border-r">
-            <Explorer selection={selection} close={toggleExplorer} />
-          </aside>
-        ) : (
-          <div className="border-r bg-card p-1">
-            <Button aria-label="Open explorer" title="Open explorer" onClick={toggleExplorer}>
-              <PanelLeftOpen size={17} />
-            </Button>
+      {geometry ? (
+        <Suspense fallback={<p role="status">Loading wellbores…</p>}>
+          <Wellbore w={studio} />
+        </Suspense>
+      ) : (
+        <>
+          {!projectView && <ContextBar selection={selection} />}
+          <div className="relative flex min-h-40 flex-1">
+            {projectView ? null : explorer ? (
+              <aside aria-label="Project Explorer" className="side-panel left-0 w-56 border-r">
+                <Explorer selection={selection} close={toggleExplorer} />
+              </aside>
+            ) : (
+              <div className="border-r bg-card p-1">
+                <Button aria-label="Open explorer" title="Open explorer" onClick={toggleExplorer}>
+                  <PanelLeftOpen size={17} />
+                </Button>
+              </div>
+            )}
+            <Workspace
+              view={view}
+              show={show}
+              selection={selection}
+              inspector={inspector}
+              toggleInspector={toggleInspector}
+            />
+            {!projectView && inspector && (
+              <aside
+                aria-label="Inspector"
+                className="side-panel right-0 border-l"
+                style={{ width }}
+              >
+                <div className="flex h-12 items-center justify-between border-b px-4 font-semibold">
+                  Inspector
+                  <Button aria-label="Close inspector" onClick={toggleInspector}>
+                    <PanelRightClose size={16} />
+                  </Button>
+                </div>
+                <div className="p-5">
+                  <WellDetails selection={selection} />
+                  <label className="mt-8 block text-xs text-muted-foreground">
+                    Panel width
+                    <input
+                      className="mt-2 block w-full accent-primary"
+                      type="range"
+                      min="220"
+                      max="420"
+                      value={width}
+                      onChange={(event) => setWidth(event.target.valueAsNumber)}
+                    />
+                  </label>
+                </div>
+              </aside>
+            )}
           </div>
-        )}
-        <Workspace
-          view={view}
-          show={show}
-          selection={selection}
-          inspector={inspector}
-          toggleInspector={toggleInspector}
-        />
-        {!projectView && inspector && (
-          <aside aria-label="Inspector" className="side-panel right-0 border-l" style={{ width }}>
-            <div className="flex h-12 items-center justify-between border-b px-4 font-semibold">
-              Inspector
-              <Button aria-label="Close inspector" onClick={toggleInspector}>
-                <PanelRightClose size={16} />
-              </Button>
-            </div>
-            <div className="p-5">
-              <WellDetails selection={selection} />
-              <label className="mt-8 block text-xs text-muted-foreground">
-                Panel width
-                <input
-                  className="mt-2 block w-full accent-primary"
-                  type="range"
-                  min="220"
-                  max="420"
-                  value={width}
-                  onChange={(event) => setWidth(event.target.valueAsNumber)}
-                />
-              </label>
-            </div>
-          </aside>
-        )}
-      </div>
+        </>
+      )}
       <footer className="flex h-7.5 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t bg-card px-4 text-xs text-muted-foreground">
-        {projectView ? (
+        {geometry ? (
+          <>
+            <span>Local preview · {studio.bore?.name ?? "No bore selected"}</span>
+            <span>MD · ft</span>
+            <span>Diameter · in</span>
+          </>
+        ) : projectView ? (
           <span>
             <Folder />
             {view === "Inventory"
@@ -204,13 +231,15 @@ export function Shell({
           Oilfield
         </span>
         <span>
-          {view === "Product"
-            ? "Project products"
-            : view === "Inventory"
-              ? displayDay(day)
-              : projectView
-                ? "Project data"
-                : "Read-only preview"}
+          {geometry
+            ? "Conceptual geometry · Not for calculations"
+            : view === "Product"
+              ? "Project products"
+              : view === "Inventory"
+                ? displayDay(day)
+                : projectView
+                  ? "Project data"
+                  : "Read-only preview"}
         </span>
       </footer>
       {dialog && (
@@ -270,10 +299,17 @@ export function Shell({
                     ))}
                   </select>
                 </label>
-                <Button aria-pressed={explorer} onClick={toggleExplorer}>
-                  Project Explorer
+                <Button
+                  aria-pressed={geometry ? studio.explorer : explorer}
+                  onClick={toggleExplorer}
+                >
+                  {geometry ? "Wellbore explorer" : "Project Explorer"}
                 </Button>
-                <Button aria-pressed={inspector} onClick={toggleInspector}>
+                <Button
+                  disabled={geometry}
+                  aria-pressed={!geometry && inspector}
+                  onClick={toggleInspector}
+                >
                   Inspector
                 </Button>
               </div>
