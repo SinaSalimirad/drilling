@@ -46,6 +46,7 @@ export function Shell({
   const [inspector, setInspector] = useState(false)
   const [width, setWidth] = useState(260)
   const [view, show] = useState<View>("Daily report")
+  const projectView = view === "Product" || view === "Inventory"
   const [dialog, open] = useState<DialogName | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const close = () => open(null)
@@ -61,12 +62,12 @@ export function Shell({
     return () => narrow.removeEventListener("change", closeOverlays)
   }, [])
   function toggleExplorer() {
-    if (view === "Product") return
+    if (projectView) return
     if (window.innerWidth < 1024) setInspector(false)
     setExplorer((value) => !value)
   }
   function toggleInspector() {
-    if (view === "Product") return
+    if (projectView) return
     if (window.innerWidth < 1024) setExplorer(false)
     setInspector((value) => !value)
   }
@@ -126,11 +127,9 @@ export function Shell({
         layout={layout}
         setLayout={setLayout}
       />
-      {view !== "Product" && (
-        <ContextBar selection={selection} showWellbore={view !== "Inventory"} />
-      )}
+      {!projectView && <ContextBar selection={selection} />}
       <div className="relative flex min-h-40 flex-1">
-        {view === "Product" ? null : explorer ? (
+        {projectView ? null : explorer ? (
           <aside aria-label="Project Explorer" className="side-panel left-0 w-56 border-r">
             <Explorer selection={selection} close={toggleExplorer} />
           </aside>
@@ -148,7 +147,7 @@ export function Shell({
           inspector={inspector}
           toggleInspector={toggleInspector}
         />
-        {view !== "Product" && inspector && (
+        {!projectView && inspector && (
           <aside aria-label="Inspector" className="side-panel right-0 border-l" style={{ width }}>
             <div className="flex h-12 items-center justify-between border-b px-4 font-semibold">
               Inspector
@@ -174,10 +173,10 @@ export function Shell({
         )}
       </div>
       <footer className="flex h-7.5 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-t bg-card px-4 text-xs text-muted-foreground">
-        {view === "Product" ? (
+        {projectView ? (
           <span>
             <Folder />
-            Product catalog
+            {view === "Inventory" ? "Well inventory" : "Product catalog"}
           </span>
         ) : (
           <>
@@ -203,7 +202,7 @@ export function Shell({
           {view === "Product"
             ? "Project products"
             : view === "Inventory"
-              ? "Movements preview · Unit prices saved to project"
+              ? displayDay(day)
               : "Read-only preview"}
         </span>
       </footer>

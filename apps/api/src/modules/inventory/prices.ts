@@ -8,6 +8,7 @@ import {
   productQuery,
   projectProductSchema,
   restoreInventorySchema,
+  updateProjectProductSchema,
 } from "@drilling/contracts/inventory"
 import { db, type Transaction } from "@drilling/db"
 import {
@@ -24,8 +25,10 @@ import {
   hasInventoryHistory,
   listProjectProducts,
   projectProduct,
+  resolveCatalogProduct,
   setContractPrice,
   softDeleteProjectProduct,
+  updateProductAssociation,
 } from "@drilling/db/inventory"
 import type { z } from "zod"
 import { ApiError } from "../../errors/api-error"
@@ -48,7 +51,8 @@ export function listProducts(editor: Editor, query: z.infer<typeof productQuery>
 async function productSnapshot(tx: Transaction, editor: Editor, id: string) {
   const { rows } = await listProjectProducts(tx, editor, pageForOne, { id })
   if (!rows.length) throw new ApiError("RESOURCE_NOT_FOUND")
-  return projectProductSchema.parse(rows[0])
+  const { has_inventory_history: _history, ...snapshot } = rows[0]
+  return projectProductSchema.parse(snapshot)
 }
 
 export function getProjectProduct(editor: Editor, id: string) {
@@ -149,6 +153,52 @@ export function createProjectProduct(
     },
     { isolationLevel: "read committed" },
   )
+}
+
+export function updateProjectProduct(
+  editor: Editor,
+  id: string,
+  body: z.infer<typeof updateProjectProductSchema>,
+) {
+  const input = updateProjectProductSchema.parse(body)
+  const target: Resource = { entity: "project_product", entity_id: id }
+  return db.transaction(async (tx) => {
+    const current = await projectProduct(tx, editor, id, true)
+    if (!current) throw new ApiError("RESOURCE_NOT_FOUND")
+    await verifyEdit(tx, editor, target, input, current.version)
+    const previous = await productSnapshot(tx, editor, id)
+    const before = previous.product
+    const next = input.product
+    const detailsChanged =
+      before.name !== next.name ||
+      before.unit !== next.unit ||
+      before.size !== next.size ||
+      before.specific_gravity !== next.specific_gravity
+    if (detailsChanged && (await hasInventoryHistory(tx, editor, id)))
+      throw new ApiError("PRODUCT_DETAILS_LOCKED")
+    // Catalog uniqueness ignores name casing. Resolve identity before deciding
+    // whether this edit needs a version.
+    const productId = detailsChanged
+      ? await resolveCatalogProduct(tx, editor.organization_id, next)
+      : previous.product_id
+    if (productId === previous.product_id && previous.origin === input.origin) {
+      await finishEdit(tx, editor, target, input)
+      return previous
+    }
+    const updated = await updateProductAssociation(
+      tx,
+      editor,
+      id,
+      current.version,
+      input.origin,
+      productId,
+    )
+    if (!updated) throw new ApiError("VERSION_CONFLICT")
+    const snapshot = await productSnapshot(tx, editor, id)
+    await recordVersion(tx, editor, target, "update", snapshot.version, snapshot)
+    await finishEdit(tx, editor, target, input)
+    return snapshot
+  })
 }
 
 // Both single and bulk deletes acquire short-lived locks only after confirmation.

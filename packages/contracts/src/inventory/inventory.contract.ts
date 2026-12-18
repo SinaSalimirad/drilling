@@ -35,7 +35,10 @@ export const pageQuery = z.strictObject({
     .regex(/^(?:[1-9]\d?|100)$/)
     .optional(),
 })
-export const inventoryQuery = pageQuery.extend({ operational_date: operationalDate })
+export const inventoryQuery = pageQuery.extend({
+  operational_date: operationalDate,
+  project_product_id: z.uuid().optional(),
+})
 export const createInventorySchema = movementsSchema.extend({
   project_product_id: z.uuid(),
   section_id: z.uuid(),
@@ -71,6 +74,7 @@ export const inventoryRecordSchema = inventoryTotalsSchema.extend({
   unit: productSchema.shape.unit,
   size: productSchema.shape.size,
   initial: quantity,
+  has_prior: z.boolean().optional(), // Older snapshots predate opening balances.
   unit_price: priceSchema.nullable(),
 })
 export const inventoryRowSchema = inventoryRecordSchema.extend({
@@ -79,15 +83,45 @@ export const inventoryRowSchema = inventoryRecordSchema.extend({
 })
 export type InventoryRow = z.infer<typeof inventoryRowSchema>
 
+export const carriedRecordSchema = inventoryRecordSchema.extend({
+  id: z.null(),
+  version: z.null(),
+  section_id: z.null(),
+  initial: z.null(),
+  has_prior: z.literal(true),
+  daily_received: z.null(),
+  daily_used: z.null(),
+  daily_returned: z.null(),
+  section_used: z.null(),
+  monthly_received: total.nullable(),
+  monthly_used: total.nullable(),
+})
+export const carriedRowSchema = carriedRecordSchema.extend({
+  package_label: z.string(),
+  daily_cost: z.null(),
+})
+export type CarriedRow = z.infer<typeof carriedRowSchema>
+export type SheetRow = InventoryRow | CarriedRow
+
 export const pageInfo = {
   page: z.int().positive(),
   page_size: z.int().positive(),
   total_items: z.int().nonnegative(),
   total_pages: z.int().nonnegative(),
 }
+const namedRecord = z.strictObject({ id: z.uuid(), name: z.string() })
+export const inventorySectionsSchema = z.strictObject({
+  ...pageInfo,
+  data: z.array(namedRecord),
+})
+export const inventoryWellsSchema = z.strictObject({
+  project: namedRecord,
+  ...pageInfo,
+  data: z.array(namedRecord),
+})
 export const inventoryPageSchema = z.strictObject({
   ...pageInfo,
-  data: z.array(inventoryRowSchema),
+  data: z.array(z.union([inventoryRowSchema, carriedRowSchema])),
 })
 
 export const editLeaseSchema = z.strictObject({ lock_id: z.uuid() })
@@ -125,6 +159,7 @@ export const createProjectProductSchema = z.strictObject({
   origin: productOriginSchema,
 })
 export type CreateProjectProduct = z.infer<typeof createProjectProductSchema>
+export const updateProjectProductSchema = createProjectProductSchema.extend(writeGuardSchema.shape)
 export const MAX_PRODUCT_DELETIONS = 100
 export const deleteProjectProductsSchema = z.strictObject({
   items: z
@@ -152,10 +187,12 @@ export const projectProductSchema = z.strictObject({
   unit_price: priceSchema.nullable(),
 })
 export type ProjectProduct = z.infer<typeof projectProductSchema>
+export const catalogRowSchema = projectProductSchema.extend({ has_inventory_history: z.boolean() })
+export type CatalogRow = z.infer<typeof catalogRowSchema>
 export const productPageSchema = z.strictObject({
-  project: z.strictObject({ id: z.uuid(), name: z.string() }),
+  project: namedRecord,
   ...pageInfo,
-  data: z.array(projectProductSchema),
+  data: z.array(catalogRowSchema),
 })
 export const priceHistorySchema = z.strictObject({
   ...pageInfo,

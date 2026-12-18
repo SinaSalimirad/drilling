@@ -1,4 +1,7 @@
+import { packageCost, stockBalances } from "@drilling/calculations/inventory"
 import {
+  carriedRecordSchema,
+  carriedRowSchema,
   inventoryRecordSchema,
   inventoryRowSchema,
   type MovementChanges,
@@ -24,21 +27,26 @@ export function unchanged(current: Movements, next: Movements) {
   )
 }
 
-// Multiply decimal text by an integer without passing the price through a float.
-export function packageCost(price: string | null, count: number) {
-  if (price === null) return null
-  const [whole, fraction = ""] = price.split(".")
-  const amount = BigInt(whole + fraction) * BigInt(count)
-  if (!fraction.length) return amount.toString()
-  const digits = amount.toString().padStart(fraction.length + 1, "0")
-  return `${digits.slice(0, -fraction.length)}.${digits.slice(-fraction.length)}`
-}
+const inventoryInputs = inventoryRecordSchema.omit({ final_stock: true })
+
+const carriedInputs = carriedRecordSchema.omit({ final_stock: true })
+const sheetInputs = inventoryInputs.or(carriedInputs)
 
 export function presentInventoryRow(source: unknown) {
-  const row = inventoryRecordSchema.parse(source)
+  const row = sheetInputs.parse(source)
+  const package_label = `${row.size} ${row.unit}`
+  if (row.id === null) {
+    return carriedRowSchema.parse({
+      ...row,
+      ...stockBalances(row, null),
+      package_label,
+      daily_cost: null,
+    })
+  }
   return inventoryRowSchema.parse({
     ...row,
-    package_label: `${row.size} ${row.unit}`,
+    ...stockBalances(row, row),
+    package_label,
     daily_cost: row.unit === "equipment" ? null : packageCost(row.unit_price, row.daily_used),
   })
 }

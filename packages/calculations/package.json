@@ -1,0 +1,8 @@
+{
+  "name": "@drilling/calculations",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./inventory": "./src/inventory.ts"
+  }
+}

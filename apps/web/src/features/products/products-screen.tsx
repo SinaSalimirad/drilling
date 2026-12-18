@@ -1,4 +1,6 @@
 import {
+  type CatalogRow,
+  type CreateProjectProduct,
   MAX_PRODUCT_DELETIONS,
   type ProductQuery,
   type ProjectProduct,
@@ -34,17 +36,28 @@ import {
   ChevronsRight,
   Ellipsis,
   Package,
+  Pencil,
   Plus,
   Search,
   Trash2,
   X,
 } from "lucide-react"
-import { useEffect, useState } from "react"
-import { createProduct, deleteProducts, listProducts, productError } from "./api"
+import { useEffect, useRef, useState } from "react"
+import {
+  acquireProductLock,
+  createProduct,
+  deleteProducts,
+  listProducts,
+  type ProductEdit,
+  productError,
+  releaseProductLock,
+  updateProduct,
+} from "./api"
 import { ProductDialogContent } from "./product-dialog-content"
 
 type Selection = { id: string; expected_version: number; label: string }
-type Action = { type: "create" } | { type: "delete"; items: Selection[] }
+type Action =
+  { type: "create" } | { type: "edit"; edit: ProductEdit } | { type: "delete"; items: Selection[] }
 
 function selectionOf(row: ProjectProduct): Selection {
   const { name, unit, size, specific_gravity } = row.product
@@ -175,13 +188,54 @@ export function ProductsScreen() {
     },
     onSettled: refresh,
   })
-  const busy = save.isPending || remove.isPending
+  const active = useRef<ProductEdit | null>(null)
+  const mounted = useRef(false)
+  const release = useMutation({
+    mutationFn: ({ row, lock_id }: ProductEdit) => releaseProductLock(row.id, lock_id),
+    retry: false,
+  })
+  const { mutate: releaseLock } = release
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (active.current) releaseLock(active.current)
+    }
+  }, [releaseLock])
+  const acquire = useMutation({
+    mutationFn: async (row: CatalogRow) => ({ row, lock_id: await acquireProductLock(row.id) }),
+    retry: false,
+    onSuccess: (edit) => {
+      if (!mounted.current) return releaseLock(edit)
+      active.current = edit
+      setAction({ type: "edit", edit })
+    },
+  })
+  const update = useMutation({
+    mutationFn: ({ edit, input }: { edit: ProductEdit; input: CreateProjectProduct }) =>
+      updateProduct(edit, input),
+    retry: false,
+    onSuccess: (row) => {
+      active.current = null
+      selectRows([row], false)
+      setAction(null)
+      return Promise.all([refresh(), client.invalidateQueries({ queryKey: ["inventory"] })])
+    },
+  })
+  const busy =
+    save.isPending || remove.isPending || update.isPending || acquire.isPending || release.isPending
   function confirmDelete(items: Selection[]) {
     remove.reset()
     setAction({ type: "delete", items })
   }
   function close() {
-    if (!busy) setAction(null)
+    if (busy) return
+    if (active.current) {
+      releaseLock(active.current)
+      active.current = null
+      if (update.isError) void refresh()
+    }
+    setAction(null)
   }
   return (
     <>
@@ -214,6 +268,11 @@ export function ProductsScreen() {
             <Plus size={15} /> New product
           </Button>
         </header>
+        {(acquire.isError || release.isError) && (
+          <p role="alert" className="border-b px-4 py-2 text-destructive">
+            {productError(acquire.error ?? release.error)}
+          </p>
+        )}
         {catalog.isError && (
           <div
             role="alert"
@@ -349,6 +408,16 @@ export function ProductsScreen() {
                     trigger={<Ellipsis size={16} />}
                     className="inline-flex size-7 items-center justify-center rounded-md hover:bg-muted"
                   >
+                    <MenuItem
+                      disabled={busy}
+                      onClick={() => {
+                        update.reset()
+                        release.reset()
+                        acquire.mutate(row)
+                      }}
+                    >
+                      <Pencil size={15} /> Edit product
+                    </MenuItem>
                     <MenuItem disabled={busy} onClick={() => confirmDelete([selectionOf(row)])}>
                       <Trash2 className="text-destructive" size={15} /> Delete product
                     </MenuItem>
@@ -437,6 +506,18 @@ export function ProductsScreen() {
           </div>
         </footer>
       </section>
+      {action?.type === "edit" && (
+        <Dialog title="Edit product" onClose={close}>
+          <ProductDialogContent
+            row={action.edit.row}
+            project={data?.project.name ?? ""}
+            pending={update.isPending}
+            error={update.isError ? productError(update.error) : undefined}
+            onSave={(input) => update.mutate({ edit: action.edit, input })}
+            onClose={close}
+          />
+        </Dialog>
+      )}
       {action?.type === "create" && (
         <Dialog title="New product" onClose={close}>
           <ProductDialogContent

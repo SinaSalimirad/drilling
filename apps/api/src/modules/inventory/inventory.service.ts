@@ -4,6 +4,8 @@ import {
   inventoryPageSchema,
   inventoryQuery,
   inventoryRowSchema,
+  inventorySectionsSchema,
+  inventoryWellsSchema,
   pageQuery,
   restoreInventorySchema,
   updateInventorySchema,
@@ -22,10 +24,14 @@ import {
   changeMovement,
   differentSection,
   findMovement,
+  findProject,
+  findSection,
   findWell,
   insertMovement,
   inspectStock,
+  inventorySections,
   inventorySheet,
+  inventoryWells,
   type MovementRow,
   projectProduct,
 } from "@drilling/db/inventory"
@@ -38,17 +44,48 @@ function target(id: string): Resource {
   return { entity: "inventory", entity_id: id }
 }
 
+export function listInventoryWells(editor: Editor, query: z.infer<typeof pageQuery>) {
+  const page = pagination(pageQuery.parse(query))
+  return db.transaction(
+    async (tx) => {
+      const project = await findProject(tx, editor)
+      if (!project) throw new ApiError("RESOURCE_NOT_FOUND")
+      const { total, data } = await inventoryWells(tx, editor, page)
+      return inventoryWellsSchema.parse({ project, ...page.info(total), data })
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  )
+}
+
+export function listInventorySections(
+  editor: Editor,
+  wellId: string,
+  query: z.infer<typeof pageQuery>,
+) {
+  const page = pagination(pageQuery.parse(query))
+  return db.transaction(
+    async (tx) => {
+      if (!(await findWell(tx, editor, wellId))) throw new ApiError("RESOURCE_NOT_FOUND")
+      const { total, data } = await inventorySections(tx, wellId, page)
+      return inventorySectionsSchema.parse({ ...page.info(total), data })
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  )
+}
+
 export function listInventory(
   editor: Editor,
   wellId: string,
   query: z.infer<typeof inventoryQuery>,
 ) {
-  const { operational_date, ...params } = inventoryQuery.parse(query)
+  const { operational_date, project_product_id, ...params } = inventoryQuery.parse(query)
   const page = pagination(params)
   return db.transaction(
     async (tx) => {
       if (!(await findWell(tx, editor, wellId))) throw new ApiError("RESOURCE_NOT_FOUND")
-      const { rows, total } = await inventorySheet(tx, editor, wellId, operational_date, page)
+      const { rows, total } = await inventorySheet(tx, editor, wellId, operational_date, page, {
+        projectProductId: project_product_id,
+      })
       return inventoryPageSchema.parse({ ...page.info(total), data: rows.map(presentInventoryRow) })
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
@@ -62,9 +99,9 @@ async function currentSheetRow(tx: Transaction, editor: Editor, row: MovementRow
     row.well_id,
     row.operational_date,
     { limit: 1, offset: 0 },
-    row.id,
+    { id: row.id, projectProductId: row.project_product_id },
   )
-  return presentInventoryRow(rows[0])
+  return inventoryRowSchema.parse(presentInventoryRow(rows[0]))
 }
 
 async function checkTimeline(tx: Transaction, row: MovementRow) {
@@ -89,6 +126,7 @@ export function createInventory(
     async (tx) => {
       if (
         !(await findWell(tx, editor, wellId, true)) ||
+        !(await findSection(tx, wellId, input.section_id)) ||
         !(await projectProduct(tx, editor, input.project_product_id))
       ) {
         throw new ApiError("RESOURCE_NOT_FOUND")

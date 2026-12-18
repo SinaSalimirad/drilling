@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import { check, date, foreignKey, integer, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 import { productMetaData } from "./product.schema"
+import { sections } from "./section.schema"
 import { deleted, id, timestamps } from "./shared/columns.schema"
 import { wells } from "./well.schema"
 
@@ -31,6 +32,11 @@ export const inventories = pgTable(
       name: "inventory_project_product_fk",
       columns: [table.project_id, table.project_product_id],
       foreignColumns: [productMetaData.project_id, productMetaData.id],
+    }),
+    foreignKey({
+      name: "inventory_well_section_fk",
+      columns: [table.well_id, table.section_id],
+      foreignColumns: [sections.well_id, sections.id],
     }),
     uniqueIndex("inventory_active_day_product_unique")
       .on(table.well_id, table.project_product_id, table.operational_date)

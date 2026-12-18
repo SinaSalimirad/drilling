@@ -120,7 +120,8 @@ export function commandGroups(state: {
         ? "No data for this context"
         : undefined,
   }
-  const panelDisabled = state.view === "Product" ? "Unavailable in the product catalog" : undefined
+  const panelDisabled =
+    state.view === "Product" || state.view === "Inventory" ? "Unavailable in this view" : undefined
   const panels = group(
     "Workspace",
     {

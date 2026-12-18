@@ -59,7 +59,10 @@ function PriceDialog({ onClose }: { onClose: () => void }) {
     onSuccess: () => {
       active.current = null
       setEdit(null)
-      return client.invalidateQueries({ queryKey: ["project-products"] })
+      return Promise.all([
+        client.invalidateQueries({ queryKey: ["project-products"] }),
+        client.invalidateQueries({ queryKey: ["inventory"] }),
+      ])
     },
   })
   function cancel() {

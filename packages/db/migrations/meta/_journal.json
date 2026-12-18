@@ -15,6 +15,13 @@
       "when": 1797584446846,
       "tag": "0001_project_product_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797588073015,
+      "tag": "0002_inventory_sections",
+      "breakpoints": true
     }
   ]
 }

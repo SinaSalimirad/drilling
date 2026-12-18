@@ -10,6 +10,8 @@ import {
   inventoryPageSchema,
   inventoryQuery,
   inventoryRowSchema,
+  inventorySectionsSchema,
+  inventoryWellsSchema,
   leaseParams,
   leaseResponseSchema,
   pageQuery,
@@ -22,6 +24,7 @@ import {
   restoreInventorySchema,
   rowParams,
   updateInventorySchema,
+  updateProjectProductSchema,
   wellParams,
   writeGuardSchema,
 } from "@drilling/contracts/inventory"
@@ -33,6 +36,8 @@ import {
   createInventory,
   inventoryHistory,
   listInventory,
+  listInventorySections,
+  listInventoryWells,
   mutateInventory,
 } from "./inventory.service"
 import { cancelLease, editLease } from "./leases"
@@ -44,6 +49,7 @@ import {
   getProjectProduct,
   listProducts,
   priceHistory,
+  updateProjectProduct,
 } from "./prices"
 
 const failures = {
@@ -99,6 +105,19 @@ export function inventoryApi(resolve: ResolveAccess) {
       set.headers["access-control-allow-methods"] = "GET, POST, PATCH, DELETE"
       set.headers["access-control-allow-headers"] = "Content-Type"
       return status(204)
+    })
+    .get(
+      "/wells/:well_id/sections",
+      ({ editor, params, query }) => listInventorySections(editor, params.well_id, query),
+      {
+        params: wellParams,
+        query: pageQuery,
+        response: { 200: inventorySectionsSchema, ...failures },
+      },
+    )
+    .get("/inventory-wells", ({ editor, query }) => listInventoryWells(editor, query), {
+      query: pageQuery,
+      response: { 200: inventoryWellsSchema, ...failures },
     })
     .get(
       "/wells/:well_id/inventory",
@@ -189,6 +208,15 @@ export function inventoryApi(resolve: ResolveAccess) {
       {
         body: deleteProjectProductsSchema,
         response: { 200: deletedProductsSchema, ...failures },
+      },
+    )
+    .patch(
+      "/project-products/:project_product_id",
+      ({ editor, params, body }) => updateProjectProduct(editor, params.project_product_id, body),
+      {
+        params: projectProductParams,
+        body: updateProjectProductSchema,
+        response: { 200: projectProductSchema, ...failures },
       },
     )
     .patch(

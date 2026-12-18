@@ -116,14 +116,8 @@ function Selector({
   )
 }
 
-export function ContextBar({
-  selection,
-  showWellbore,
-}: {
-  selection: Selection
-  showWellbore: boolean
-}) {
-  const { project, well, bore, select, day, setDay, shift } = selection
+export function ContextBar({ selection }: { selection: Selection }) {
+  const { project, well, bore, select } = selection
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/60 px-4 py-2 font-medium">
       <Selector
@@ -140,43 +134,48 @@ export function ContextBar({
         value={well.name}
         change={(i) => select(project, project.wells[i])}
       />
-      {showWellbore && (
-        <Selector
-          icon={GitBranch}
-          label="Wellbore"
-          options={well.bores}
-          value={bore}
-          change={(i) => select(project, well, well.bores[i])}
+      <Selector
+        icon={GitBranch}
+        label="Wellbore"
+        options={well.bores}
+        value={bore}
+        change={(i) => select(project, well, well.bores[i])}
+      />
+      <DateControls selection={selection} />
+    </div>
+  )
+}
+
+export function DateControls({ selection }: { selection: Selection }) {
+  const { day, setDay, shift } = selection
+  return (
+    <div className="flex items-center gap-1 sm:ml-auto">
+      <Button aria-label="Previous day" title="Previous day" onClick={() => shift(-1)}>
+        <ChevronLeft size={17} />
+      </Button>
+      <label className="control relative">
+        <CalendarDays size={16} />
+        {displayDay(day)}
+        <ChevronDown size={14} />
+        <input
+          type="date"
+          aria-label="Operational date"
+          min="0001-01-01"
+          max="9999-12-31"
+          value={day}
+          onChange={(event) => {
+            if (event.target.value && event.target.validity.valid) setDay(event.target.value)
+          }}
+          className="absolute inset-0 w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:bg-card"
+          onClick={(event) => event.currentTarget.showPicker?.()}
         />
-      )}
-      <div className="flex items-center gap-1 sm:ml-auto">
-        <Button aria-label="Previous day" title="Previous day" onClick={() => shift(-1)}>
-          <ChevronLeft size={17} />
-        </Button>
-        <label className="control relative">
-          <CalendarDays size={16} />
-          {displayDay(day)}
-          <ChevronDown size={14} />
-          <input
-            type="date"
-            aria-label="Operational date"
-            min="0001-01-01"
-            max="9999-12-31"
-            value={day}
-            onChange={(event) => {
-              if (event.target.value && event.target.validity.valid) setDay(event.target.value)
-            }}
-            className="absolute inset-0 w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:bg-card"
-            onClick={(event) => event.currentTarget.showPicker?.()}
-          />
-        </label>
-        <Button aria-label="Next day" title="Next day" onClick={() => shift(1)}>
-          <ChevronRight size={17} />
-        </Button>
-        <Button className="control" onClick={() => setDay(localDay())}>
-          Today
-        </Button>
-      </div>
+      </label>
+      <Button aria-label="Next day" title="Next day" onClick={() => shift(1)}>
+        <ChevronRight size={17} />
+      </Button>
+      <Button className="control" onClick={() => setDay(localDay())}>
+        Today
+      </Button>
     </div>
   )
 }

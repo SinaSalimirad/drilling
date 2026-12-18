@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import type { Transaction } from "../client"
+import { inventories } from "../schemas/inventory.schema"
 
 // The caller serializes mutations on the well before changing its movements.
 // Check all dates, including dates after the row being changed or removed.
@@ -10,7 +11,7 @@ export async function inspectStock(tx: Transaction, wellId: string, projectProdu
              row_number() OVER (ORDER BY operational_date) AS day_number,
              sum(initial::bigint + received - used - returned)
                OVER (ORDER BY operational_date ROWS UNBOUNDED PRECEDING) AS balance
-      FROM inventory
+      FROM ${inventories}
       WHERE well_id = ${wellId} AND project_product_id = ${projectProductId}
         AND deleted_at IS NULL
     )

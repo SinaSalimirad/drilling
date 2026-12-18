@@ -1,4 +1,4 @@
-import type { CreateProjectProduct } from "@drilling/contracts/inventory"
+import type { CatalogRow, CreateProjectProduct } from "@drilling/contracts/inventory"
 import { productOriginSchema, productSchema } from "@drilling/contracts/products"
 import { Button } from "@drilling/ui/components/button"
 import { useForm } from "@tanstack/react-form"
@@ -7,12 +7,14 @@ import { useId } from "react"
 import { emptyProduct, type ProductDraft, parseProduct, validateProduct } from "./catalog"
 
 export function ProductDialogContent({
+  row,
   onClose,
   onSave,
   pending,
   error,
   project,
 }: {
+  row?: CatalogRow
   project: string
   pending: boolean
   error?: string
@@ -21,7 +23,15 @@ export function ProductDialogContent({
 }) {
   const id = useId()
   const form = useForm({
-    defaultValues: emptyProduct,
+    defaultValues: row
+      ? {
+          name: row.product.name,
+          origin: row.origin,
+          unit: row.product.unit,
+          size: String(row.product.size),
+          specific_gravity: row.product.specific_gravity?.toString() ?? "",
+        }
+      : emptyProduct,
     validators: {
       onSubmit: validateProduct,
       onChange: ({ value, formApi }) =>
@@ -48,7 +58,7 @@ export function ProductDialogContent({
           const props = {
             id: fieldId,
             name,
-            disabled: pending,
+            disabled: pending || (row?.has_inventory_history && name !== "origin"),
             value: field.state.value,
             onBlur: field.handleBlur,
             "aria-invalid": !!error,
@@ -99,6 +109,11 @@ export function ProductDialogContent({
       }}
     >
       <p className="-mt-3 text-muted-foreground">{project}</p>
+      {row?.has_inventory_history && (
+        <p className="text-xs text-muted-foreground">
+          This product has inventory history. Only origin can be changed.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {control("name", "Name", "e.g. Barite")}
         {control("origin", "Origin", "Select an origin", productOriginSchema.options)}
@@ -130,7 +145,7 @@ export function ProductDialogContent({
           type="submit"
           className="h-7.5 rounded-[6px] bg-primary px-3 text-primary-foreground hover:bg-primary/90"
         >
-          {pending ? "Saving…" : "Create product"}
+          {pending ? "Saving…" : row ? "Save changes" : "Create product"}
         </Button>
       </div>
     </form>

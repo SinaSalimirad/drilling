@@ -1,3 +1,4 @@
+import type { SheetRow } from "@drilling/contracts/inventory"
 import {
   Table,
   TableBody,
@@ -7,16 +8,25 @@ import {
   TableRow,
 } from "@drilling/ui/components/table"
 import type { ReactNode } from "react"
-import { InventoryLine } from "./inventory-line"
-import type { InventoryRow } from "./preview"
+import { InventoryLine, type RowAction } from "./inventory-line"
 
 type InventoryTableProps = {
-  rows: readonly InventoryRow[]
+  wellName?: string
+  rows: readonly SheetRow[]
   emptyMessage: ReactNode
-  onSave: (row: InventoryRow) => void
+  onAction?: (action: RowAction) => void
+  offset: number
+  disabled: boolean
 }
 
-export function InventoryTable({ rows, emptyMessage, onSave }: InventoryTableProps) {
+export function InventoryTable({
+  rows,
+  wellName,
+  emptyMessage,
+  onAction,
+  offset,
+  disabled,
+}: InventoryTableProps) {
   return (
     <Table
       aria-label="Material inventory"
@@ -100,15 +110,23 @@ export function InventoryTable({ rows, emptyMessage, onSave }: InventoryTablePro
         {rows.length === 0 && (
           <TableRow>
             <TableCell colSpan={17} className="text-muted-foreground">
-              <div className="sticky left-0 grid min-h-24 max-w-[calc(100cqw-20px)] justify-items-center content-center gap-2 whitespace-normal">
+              <div className="sticky left-0 grid min-h-72 max-w-[calc(100cqw-20px)] justify-items-center content-center gap-2 whitespace-normal">
                 {emptyMessage}
               </div>
             </TableCell>
           </TableRow>
         )}
-        {rows.map((row, index) => (
-          <InventoryLine key={row.id} number={index + 1} row={row} onSave={onSave} />
-        ))}
+        {onAction &&
+          rows.map((row, index) => (
+            <InventoryLine
+              key={row.project_product_id}
+              wellName={wellName}
+              number={offset + index + 1}
+              row={row}
+              onAction={onAction}
+              disabled={disabled}
+            />
+          ))}
       </TableBody>
     </Table>
   )

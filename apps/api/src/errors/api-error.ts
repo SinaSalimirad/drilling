@@ -6,6 +6,7 @@ const errors = {
   ACCESS_DENIED: [403, "Access is not available."],
   RESOURCE_NOT_FOUND: [404, "Resource not found."],
   DUPLICATE_RECORD: [409, "A record with this identity already exists."],
+  PRODUCT_DETAILS_LOCKED: [409, "Only origin can change for a product with inventory history."],
   PRODUCT_IN_USE: [409, "A selected product has inventory history. No products were deleted."],
   VERSION_CONFLICT: [409, "The record changed. Refresh before editing."],
   RESOURCE_LOCKED: [409, "Another editor holds this record."],
