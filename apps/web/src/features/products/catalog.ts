@@ -6,7 +6,6 @@ export const emptyProduct = {
   size: "",
   unit: "",
   specific_gravity: "",
-  unit_price: "",
 }
 
 export type ProductDraft = typeof emptyProduct
@@ -26,7 +25,6 @@ export function parseProduct(value: ProductDraft) {
         equipment || !value.specific_gravity ? null : decimal(value.specific_gravity),
     },
     origin: value.origin,
-    unit_price: value.unit_price.trim() || null,
   })
 }
 
@@ -43,7 +41,6 @@ export function validateProduct({ value }: { value: ProductDraft }) {
         : "Enter 0.01–9999.99 with up to two decimals.",
     unit: "Select a unit.",
     specific_gravity: "Enter 0.01–9999.99 with up to two decimals.",
-    unit_price: "Enter a non-negative price, e.g. 18.50.",
   }
   const fields: Record<string, string> = {}
   for (const [key, message] of Object.entries(messages)) {

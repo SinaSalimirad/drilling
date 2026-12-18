@@ -1,5 +1,6 @@
 import {
   createProjectProductSchema,
+  deleteProjectProductsSchema,
   pageQuery,
   priceHistorySchema,
   priceUpdateSchema,
@@ -10,6 +11,7 @@ import {
 } from "@drilling/contracts/inventory"
 import { db, type Transaction } from "@drilling/db"
 import {
+  acquireLock,
   type Editor,
   history,
   type Resource,
@@ -19,9 +21,11 @@ import {
 import {
   addProjectProduct,
   findProject,
+  hasInventoryHistory,
   listProjectProducts,
   projectProduct,
   setContractPrice,
+  softDeleteProjectProduct,
 } from "@drilling/db/inventory"
 import type { z } from "zod"
 import { ApiError } from "../../errors/api-error"
@@ -99,14 +103,13 @@ export function priceHistory(editor: Editor, id: string, query: z.infer<typeof p
   const page = pagination(pageQuery.parse(query))
   return db.transaction(
     async (tx) => {
-      const { rows } = await listProjectProducts(tx, editor, pageForOne, { id })
-      if (!rows.length) throw new ApiError("RESOURCE_NOT_FOUND")
       const { data, total } = await history(
         tx,
         editor,
         { entity: "project_product", entity_id: id },
         page,
       )
+      if (!total) throw new ApiError("RESOURCE_NOT_FOUND")
       return priceHistorySchema.parse({
         ...page.info(total),
         data: data.map((row) => ({
@@ -127,12 +130,11 @@ export function createProjectProduct(
   editor: Editor,
   body: z.infer<typeof createProjectProductSchema>,
 ) {
-  const { product, origin, unit_price } = createProjectProductSchema.parse(body)
+  const { product, origin } = createProjectProductSchema.parse(body)
   return db.transaction(
     async (tx) => {
       const id = await addProjectProduct(tx, editor, product, {
         origin,
-        unit_price: unit_price ?? null,
       })
       const snapshot = await productSnapshot(tx, editor, id)
       await recordVersion(
@@ -144,6 +146,45 @@ export function createProjectProduct(
         snapshot,
       )
       return snapshot
+    },
+    { isolationLevel: "read committed" },
+  )
+}
+
+// Both single and bulk deletes acquire short-lived locks only after confirmation.
+// A fixed row order prevents overlapping requests from taking locks in reverse order.
+export function deleteProjectProducts(
+  editor: Editor,
+  body: z.infer<typeof deleteProjectProductsSchema>,
+  leaseSeconds: number,
+) {
+  const { items } = deleteProjectProductsSchema.parse(body)
+  items.sort((a, b) => a.id.localeCompare(b.id))
+  return db.transaction(
+    async (tx) => {
+      for (const { id, expected_version } of items) {
+        const current = await projectProduct(tx, editor, id, true)
+        if (!current) throw new ApiError("RESOURCE_NOT_FOUND")
+        const target: Resource = { entity: "project_product", entity_id: id }
+        const lock = await acquireLock(tx, editor, target, leaseSeconds)
+        if (!lock) throw new ApiError("RESOURCE_LOCKED")
+        const guard = { lock_id: lock.lock_id, expected_version }
+        await verifyEdit(tx, editor, target, guard, current.version)
+        if (await hasInventoryHistory(tx, editor, id)) throw new ApiError("PRODUCT_IN_USE")
+        const previous = await productSnapshot(tx, editor, id)
+        const deleted = await softDeleteProjectProduct(tx, editor, id, current.version)
+        if (!deleted) throw new ApiError("VERSION_CONFLICT")
+        const timestamp = deleted.updated_at.toISOString()
+        const snapshot = projectProductSchema.parse({
+          ...previous,
+          version: deleted.version,
+          updated_at: timestamp,
+          deleted_at: timestamp,
+        })
+        await recordVersion(tx, editor, target, "delete", deleted.version, snapshot)
+        await finishEdit(tx, editor, target, guard)
+      }
+      return { deleted_count: items.length }
     },
     { isolationLevel: "read committed" },
   )

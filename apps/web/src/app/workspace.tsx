@@ -20,6 +20,9 @@ import { displayDay, type Selection } from "./context"
 import { Schematic } from "./schematic"
 
 const Products = lazy(() => import("../features/products"))
+const UnitPrices = lazy(async () => ({
+  default: (await import("../features/inventory")).UnitPrices,
+}))
 const Inventory = lazy(() => import("../features/inventory"))
 
 const times = ["00:00", "06:00", "12:00", "18:00"]
@@ -234,8 +237,15 @@ export function Workspace({
             {well.name}　/　{inventory ? "All wellbores" : bore}　/　{displayDay(day)}
           </div>
         </div>
+        {inventory && (
+          <div className="ml-auto">
+            <Suspense fallback={null}>
+              <UnitPrices />
+            </Suspense>
+          </div>
+        )}
         <Button
-          className="control ml-auto print:hidden"
+          className={cn("control print:hidden", !inventory && "ml-auto")}
           aria-pressed={inspector}
           onClick={toggleInspector}
         >

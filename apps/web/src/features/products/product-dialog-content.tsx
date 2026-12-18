@@ -1,4 +1,4 @@
-import type { CreateProjectProduct, ProjectProduct } from "@drilling/contracts/inventory"
+import type { CreateProjectProduct } from "@drilling/contracts/inventory"
 import { productOriginSchema, productSchema } from "@drilling/contracts/products"
 import { Button } from "@drilling/ui/components/button"
 import { useForm } from "@tanstack/react-form"
@@ -7,14 +7,12 @@ import { useId } from "react"
 import { emptyProduct, type ProductDraft, parseProduct, validateProduct } from "./catalog"
 
 export function ProductDialogContent({
-  product,
   onClose,
   onSave,
   pending,
   error,
   project,
 }: {
-  product?: ProjectProduct
   project: string
   pending: boolean
   error?: string
@@ -22,18 +20,8 @@ export function ProductDialogContent({
   onSave: (input: CreateProjectProduct) => void
 }) {
   const id = useId()
-  const defaultValues: ProductDraft = product
-    ? {
-        name: product.product.name,
-        unit: product.product.unit,
-        size: String(product.product.size),
-        origin: product.origin,
-        specific_gravity: product.product.specific_gravity?.toString() ?? "",
-        unit_price: product.unit_price ?? "",
-      }
-    : emptyProduct
   const form = useForm({
-    defaultValues,
+    defaultValues: emptyProduct,
     validators: {
       onSubmit: validateProduct,
       onChange: ({ value, formApi }) =>
@@ -60,7 +48,7 @@ export function ProductDialogContent({
           const props = {
             id: fieldId,
             name,
-            disabled: pending || (!!product && name !== "unit_price"),
+            disabled: pending,
             value: field.state.value,
             onBlur: field.handleBlur,
             "aria-invalid": !!error,
@@ -124,7 +112,6 @@ export function ProductDialogContent({
               )}
               {control("unit", "Package unit", "Select a unit", productSchema.shape.unit.options)}
               {!equipment && control("specific_gravity", "Specific gravity", "Optional, e.g. 4.2")}
-              {control("unit_price", "Unit price", "Optional, e.g. 18.50")}
             </>
           )}
         </form.Subscribe>
@@ -143,7 +130,7 @@ export function ProductDialogContent({
           type="submit"
           className="h-7.5 rounded-[6px] bg-primary px-3 text-primary-foreground hover:bg-primary/90"
         >
-          {pending ? "Saving…" : product ? "Save price" : "Create product"}
+          {pending ? "Saving…" : "Create product"}
         </Button>
       </div>
     </form>

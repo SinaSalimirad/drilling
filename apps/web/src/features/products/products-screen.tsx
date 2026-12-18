@@ -1,7 +1,7 @@
-import type {
-  CreateProjectProduct,
-  ProductQuery,
-  ProjectProduct,
+import {
+  MAX_PRODUCT_DELETIONS,
+  type ProductQuery,
+  type ProjectProduct,
 } from "@drilling/contracts/inventory"
 import { productSchema } from "@drilling/contracts/products"
 import { Button } from "@drilling/ui/components/button"
@@ -34,24 +34,26 @@ import {
   ChevronsRight,
   Ellipsis,
   Package,
-  Pencil,
   Plus,
   Search,
+  Trash2,
   X,
 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
-import {
-  cancelPriceEdit,
-  createProduct,
-  listProducts,
-  type PriceEdit,
-  productError,
-  startPriceEdit,
-  updatePrice,
-} from "./api"
+import { useEffect, useState } from "react"
+import { createProduct, deleteProducts, listProducts, productError } from "./api"
 import { ProductDialogContent } from "./product-dialog-content"
 
-type Action = { type: "create" } | { type: "price"; edit: PriceEdit }
+type Selection = { id: string; expected_version: number; label: string }
+type Action = { type: "create" } | { type: "delete"; items: Selection[] }
+
+function selectionOf(row: ProjectProduct): Selection {
+  const { name, unit, size, specific_gravity } = row.product
+  return {
+    id: row.id,
+    expected_version: row.version,
+    label: `${name} · ${size} ${unit}${specific_gravity === null ? "" : ` · SG ${specific_gravity}`}`,
+  }
+}
 
 const dateFormat = new Intl.DateTimeFormat("sv-SE")
 const defaultOrder = "Newest"
@@ -101,7 +103,7 @@ export function ProductsScreen() {
   const [query, setQuery] = useState("")
   const [unit, setUnit] = useState("")
   const [order, setOrder] = useState(defaultOrder)
-  const [selected, setSelected] = useState(new Set<string>())
+  const [selected, setSelected] = useState(new Map<string, Selection>())
   const [pageSize, setPageSize] = useState(10)
   const [page, setPage] = useState(1)
   const filters: ProductQuery = {
@@ -132,9 +134,9 @@ export function ProductsScreen() {
   const selectedCount = visible.filter((row) => selected.has(row.id)).length
   function selectRows(rows: ProjectProduct[], checked: boolean) {
     setSelected((previous) => {
-      const next = new Set(previous)
+      const next = new Map(previous)
       for (const row of rows) {
-        if (checked) next.add(row.id)
+        if (checked) next.set(row.id, selectionOf(row))
         else next.delete(row.id)
       }
       return next
@@ -146,62 +148,64 @@ export function ProductsScreen() {
     setOrder(defaultOrder)
   }
 
-  const release = useMutation({ mutationFn: cancelPriceEdit })
-  const { mutate: releaseLock } = release
-  const mounted = useRef(false)
-  const activeEdit = useRef<PriceEdit | null>(null)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-      if (activeEdit.current) releaseLock(activeEdit.current)
-    }
-  }, [releaseLock])
-  const acquire = useMutation({
-    mutationFn: startPriceEdit,
-    onSuccess: (edit) => {
-      if (!mounted.current) return releaseLock(edit)
-      activeEdit.current = edit
-      setAction({ type: "price", edit })
-    },
-  })
+  const refresh = () => client.invalidateQueries({ queryKey: ["project-products"] })
   const save = useMutation({
-    mutationFn: (input: CreateProjectProduct) =>
-      action?.type === "price"
-        ? updatePrice(action.edit, input.unit_price ?? null)
-        : createProduct(input),
+    mutationFn: createProduct,
     retry: false,
     onSuccess: () => {
-      if (action?.type === "create") {
-        clearFilters()
-        setPage(1)
-      }
-      activeEdit.current = null
+      clearFilters()
+      setPage(1)
       setAction(null)
-      return client.invalidateQueries({ queryKey: ["project-products"] })
+      return refresh()
     },
   })
+  const remove = useMutation({
+    mutationFn: (items: Selection[]) =>
+      deleteProducts({
+        items: items.map(({ id, expected_version }) => ({ id, expected_version })),
+      }),
+    retry: false,
+    onSuccess: (_, items) => {
+      setSelected((previous) => {
+        const next = new Map(previous)
+        for (const item of items) next.delete(item.id)
+        return next
+      })
+      setAction(null)
+    },
+    onSettled: refresh,
+  })
+  const busy = save.isPending || remove.isPending
+  function confirmDelete(items: Selection[]) {
+    remove.reset()
+    setAction({ type: "delete", items })
+  }
   function close() {
-    if (save.isPending) return
-    if (action?.type === "price") releaseLock(action.edit)
-    activeEdit.current = null
-    setAction(null)
-    save.reset()
+    if (!busy) setAction(null)
   }
   return (
     <>
       <section className="panel min-w-0 overflow-hidden">
-        <header className="panel-heading">
+        <header className="panel-heading @max-md:h-auto! @max-md:flex-wrap @max-md:py-2">
           <Package size={18} className="shrink-0 text-primary" />
-          <h1 id="product-catalog">Product catalog</h1>
+          <h1 id="product-catalog" className="shrink-0">
+            Product catalog
+          </h1>
           {data && (
             <span className="truncate text-xs font-normal text-muted-foreground">
               {data.project.name}
             </span>
           )}
           <Button
-            className="ml-auto h-7.5 rounded-[6px] bg-primary px-3 text-[13px] text-primary-foreground hover:bg-primary/90"
-            disabled={!data || acquire.isPending || save.isPending}
+            disabled={!data || !selected.size || busy || selected.size > MAX_PRODUCT_DELETIONS}
+            className="ml-auto h-7.5 rounded-[6px] border border-destructive/30 px-3 text-[13px] text-destructive hover:bg-error-surface"
+            onClick={() => confirmDelete([...selected.values()])}
+          >
+            <Trash2 size={15} /> Delete{selected.size ? ` (${selected.size})` : ""}
+          </Button>
+          <Button
+            className="h-7.5 rounded-[6px] bg-primary px-3 text-[13px] text-primary-foreground hover:bg-primary/90"
+            disabled={!data || busy}
             onClick={() => {
               save.reset()
               setAction({ type: "create" })
@@ -222,9 +226,9 @@ export function ProductsScreen() {
             </Button>
           </div>
         )}
-        {(acquire.isError || release.isError) && (
+        {selected.size > MAX_PRODUCT_DELETIONS && (
           <p role="alert" className="px-4 py-2 text-destructive">
-            {productError(acquire.error ?? release.error)}
+            Select up to {MAX_PRODUCT_DELETIONS} products per deletion.
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2 print:hidden">
@@ -345,16 +349,8 @@ export function ProductsScreen() {
                     trigger={<Ellipsis size={16} />}
                     className="inline-flex size-7 items-center justify-center rounded-md hover:bg-muted"
                   >
-                    <MenuItem
-                      disabled={acquire.isPending || release.isPending}
-                      onClick={() => {
-                        save.reset()
-                        release.reset()
-                        acquire.mutate(row)
-                      }}
-                    >
-                      <Pencil size={15} />
-                      Edit unit price
+                    <MenuItem disabled={busy} onClick={() => confirmDelete([selectionOf(row)])}>
+                      <Trash2 className="text-destructive" size={15} /> Delete product
                     </MenuItem>
                   </DropdownMenu>
                 </TableCell>
@@ -402,7 +398,11 @@ export function ProductsScreen() {
         <footer className="flex flex-wrap items-center gap-3 px-4 py-2 text-xs">
           <span className="mr-auto text-muted-foreground">
             {data && `${total} ${total === 1 ? "product" : "products"}`}
-            {selected.size > 0 && ` · ${selected.size} selected`}
+            {selected.size > 0 && (
+              <Button onClick={() => setSelected(new Map())} className="text-primary">
+                Clear selection ({selected.size})
+              </Button>
+            )}
           </span>
           <div className="flex items-center gap-2">
             Rows per page
@@ -437,16 +437,56 @@ export function ProductsScreen() {
           </div>
         </footer>
       </section>
-      {action && (
-        <Dialog title={action.type === "price" ? "Edit unit price" : "New product"} onClose={close}>
+      {action?.type === "create" && (
+        <Dialog title="New product" onClose={close}>
           <ProductDialogContent
             project={data?.project.name ?? ""}
-            product={action.type === "price" ? action.edit.row : undefined}
             pending={save.isPending}
             error={save.isError ? productError(save.error) : undefined}
             onSave={(input) => save.mutate(input)}
             onClose={close}
           />
+        </Dialog>
+      )}
+      {action?.type === "delete" && (
+        <Dialog
+          title={
+            action.items.length === 1 ? "Delete product" : `Delete ${action.items.length} products`
+          }
+          onClose={close}
+        >
+          <p>
+            Remove the following {action.items.length === 1 ? "product" : "products"} from{" "}
+            {data?.project.name ?? "this project"}?
+          </p>
+          <ul className="my-3 max-h-48 divide-y overflow-auto rounded-md border bg-background px-3 text-[13px]">
+            {action.items.map((item) => (
+              <li className="py-2 wrap-anywhere" key={item.id}>
+                {item.label}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">
+            Products with inventory history cannot be deleted. If any product cannot be removed, the
+            entire selection is kept.
+          </p>
+          {remove.isError && (
+            <p role="alert" className="mt-3 text-destructive">
+              {productError(remove.error)}
+            </p>
+          )}
+          <div className="mt-4 flex justify-end gap-2 text-[13px]">
+            <Button className="control" disabled={busy} onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              className="h-7.5 bg-destructive px-3 text-destructive-foreground hover:bg-destructive/90"
+              disabled={busy || remove.isError || !data}
+              onClick={() => remove.mutate(action.items)}
+            >
+              {remove.isPending ? "Deleting…" : "Delete"}
+            </Button>
+          </div>
         </Dialog>
       )}
     </>

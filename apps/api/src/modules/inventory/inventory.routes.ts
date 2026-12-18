@@ -3,6 +3,8 @@ import {
   acknowledgeSchema,
   createInventorySchema,
   createProjectProductSchema,
+  deletedProductsSchema,
+  deleteProjectProductsSchema,
   editLeaseSchema,
   inventoryHistorySchema,
   inventoryPageSchema,
@@ -38,6 +40,7 @@ import { localWebOrigin } from "./local"
 import {
   changePrice,
   createProjectProduct,
+  deleteProjectProducts,
   getProjectProduct,
   listProducts,
   priceHistory,
@@ -178,6 +181,14 @@ export function inventoryApi(resolve: ResolveAccess) {
       {
         body: createProjectProductSchema,
         response: { 201: projectProductSchema, ...failures },
+      },
+    )
+    .post(
+      "/project-products/bulk-delete",
+      ({ editor, body, leaseSeconds }) => deleteProjectProducts(editor, body, leaseSeconds),
+      {
+        body: deleteProjectProductsSchema,
+        response: { 200: deletedProductsSchema, ...failures },
       },
     )
     .patch(

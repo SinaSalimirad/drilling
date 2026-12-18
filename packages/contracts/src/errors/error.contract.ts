@@ -7,6 +7,7 @@ export const errorCode = z.enum([
   "RESOURCE_NOT_FOUND",
   "DUPLICATE_RECORD",
   "VERSION_CONFLICT",
+  "PRODUCT_IN_USE",
   "RESOURCE_LOCKED",
   "LOCK_EXPIRED",
   "INITIAL_NOT_FIRST",

@@ -26,6 +26,11 @@ const Dialog = lazy(async () => ({
   default: (await import("@drilling/ui/components/dialog")).Dialog,
 }))
 
+const previewProfile = {
+  organization_name: "Drilling Demo",
+  username: "demo_owner",
+}
+
 export function Shell({
   active,
   select,
@@ -198,7 +203,7 @@ export function Shell({
           {view === "Product"
             ? "Project products"
             : view === "Inventory"
-              ? "Local preview · Resets on refresh"
+              ? "Movements preview · Unit prices saved to project"
               : "Read-only preview"}
         </span>
       </footer>
@@ -225,7 +230,22 @@ export function Shell({
               />
             )}
             {dialog === "Well details" && <WellDetails selection={selection} />}
-            {dialog === "Profile" && "Guest · Read-only preview"}
+            {dialog === "Profile" &&
+              (import.meta.env.DEV ? (
+                <>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+                    <dt className="text-muted-foreground">Organization</dt>
+                    <dd className="font-medium">{previewProfile.organization_name}</dd>
+                    <dt className="text-muted-foreground">Username</dt>
+                    <dd className="font-medium">{previewProfile.username}</dd>
+                  </dl>
+                  <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
+                    Local preview · Not signed in
+                  </p>
+                </>
+              ) : (
+                "Guest · Read-only preview"
+              ))}
             {dialog === "Notifications" && "No notifications in this preview."}
             {dialog === "Settings" && (
               <div className="grid gap-3">

@@ -7,7 +7,7 @@ The API defaults to closed. Use a private development database and bind the API 
 1. Review the [schema exports](../../packages/db/src/schemas/index.ts) and prepare the database separately. The API does not run migrations. Existing projects and products need organization IDs. Existing inventory needs a project, project product, operational date and well section. Resolve duplicates, invalid balances and legacy history explicitly before enforcing constraints. Check whether the enum `p` already exists before migrating to `product_meta_data_origin`.
 2. Provide an existing project and its well. Use a valid section ID for that well. The current [sections schema](../../packages/db/src/schemas/section.schema.ts) stores only the ID and timestamps. Inventory checks for conflicting sections on the same well and day but cannot verify that the section belongs to the well. Project, well and geometry management are outside Inventory.
 3. Set `NODE_ENV=development`, `API_HOST=127.0.0.1` and `INVENTORY_LOCAL=true` in the root environment. Set the three `INVENTORY_*_ID` values shown in [the example](../../.env.example) to UUIDs. The project must belong to the configured organization.
-4. Run `bun run dev:api`. Use `http://127.0.0.1:3000/api/v1` with the default port. Browser requests may come from the API itself or the configured loopback `WEB_ORIGIN`. The current web preview still uses local rows.
+4. Run `bun run dev:api`. Use `http://127.0.0.1:3000/api/v1` with the default port. Browser requests may come from the API itself or the configured loopback `WEB_ORIGIN`. The web catalog and **Inventory → Unit prices** use the configured API project. The movement table still displays local preview rows.
 
 ## API
 
@@ -15,7 +15,9 @@ Use JSON for every write, including DELETE. Collections accept `page` and `page_
 
 | Method | Path under /api/v1 | Purpose |
 | --- | --- | --- |
-| GET, POST | `/project-products` | List or register a catalog product with origin and optional contract price |
+| GET, POST | `/project-products` | List active project products or register a product with its origin. Set the price separately in Inventory |
+| GET | `/project-products/:id` | Read one active project product |
+| POST | `/project-products/bulk-delete` | Submit `items` containing 1–100 distinct project product IDs and their expected versions as `{id, expected_version}` |
 | PATCH | `/project-products/:id/price` | Submit a write guard and `unit_price` as decimal text or null |
 | GET | `/wells/:well_id/inventory?operational_date=YYYY-MM-DD` | Read active rows for that date |
 | POST | `/wells/:well_id/inventory` | Send project_product_id, section_id, operational_date, initial, received, used and returned |
@@ -28,6 +30,8 @@ Use JSON for every write, including DELETE. Collections accept `page` and `page_
 | DELETE | `/:entity/:id/lock` | Send lock_id to cancel |
 
 Use `inventory` or `project-products` for `:entity`. A write guard consists of `lock_id` and `expected_version` from the row being edited. Price edits use the **project product** ID and version. Every successful save releases its lock, including unchanged saves. Refresh after conflicts. A server restart changes the local session ID and outstanding leases must expire.
+
+A confirmed single or bulk removal locks the selected project products in ID order and checks their versions in one transaction. Any inventory history, including a deleted movement, prevents removal. If any row fails, the whole request rolls back. Successful removal soft-deletes the project association and records a version and audit event. The organization catalog, other projects and recorded history remain unchanged. A subsequent registration creates a new association without a price.
 
 ## Data rules and review order
 

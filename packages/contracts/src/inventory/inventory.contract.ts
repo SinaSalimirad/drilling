@@ -123,9 +123,21 @@ export const projectProductParams = z.strictObject({ project_product_id: z.uuid(
 export const createProjectProductSchema = z.strictObject({
   product: productSchema,
   origin: productOriginSchema,
-  unit_price: priceSchema.nullable().optional(),
 })
 export type CreateProjectProduct = z.infer<typeof createProjectProductSchema>
+export const MAX_PRODUCT_DELETIONS = 100
+export const deleteProjectProductsSchema = z.strictObject({
+  items: z
+    .array(z.strictObject({ id: z.uuid().toLowerCase(), expected_version: z.int32().positive() }))
+    .min(1)
+    .max(MAX_PRODUCT_DELETIONS)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length,
+      "Duplicate product.",
+    ),
+})
+export type DeleteProjectProducts = z.infer<typeof deleteProjectProductsSchema>
+export const deletedProductsSchema = z.strictObject({ deleted_count: z.int().positive() })
 export const priceUpdateSchema = writeGuardSchema.extend({ unit_price: priceSchema.nullable() })
 export const projectProductSchema = z.strictObject({
   id: z.uuid(),
@@ -133,6 +145,7 @@ export const projectProductSchema = z.strictObject({
   // Older version snapshots predate these fields.
   created_at: z.iso.datetime().optional(),
   updated_at: z.iso.datetime().optional(),
+  deleted_at: z.iso.datetime().optional(),
   version: z.int32().positive(),
   origin: productOriginSchema,
   product: productSchema,

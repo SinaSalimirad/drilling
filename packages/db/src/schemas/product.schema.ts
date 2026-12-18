@@ -13,7 +13,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core"
 import { projects } from "./project.schema"
-import { id, timestamps } from "./shared/columns.schema"
+import { deleted, id, timestamps } from "./shared/columns.schema"
 
 export const productUnit = pgEnum("product_unit", PRODUCT_UNITS)
 export const productMetaDataOrigin = pgEnum("product_meta_data_origin", PROJECT_META_DATA_ORIGINS)
@@ -68,7 +68,7 @@ export const productMetaData = pgTable(
     origin: productMetaDataOrigin("origin").notNull(),
     unit_price: numeric(),
     version: integer().notNull().default(1),
-
+    ...deleted,
     ...timestamps,
   },
   (table) => [
@@ -86,7 +86,13 @@ export const productMetaData = pgTable(
       "metadata_price_nonnegative",
       sql`${table.unit_price} >= 0 AND ${table.unit_price} < 'Infinity'::numeric`,
     ),
-    unique("metadata_project_product_unique").on(table.project_id, table.product_id),
+    check(
+      "metadata_delete_pair",
+      sql`(${table.deleted_at} IS NULL) = (${table.deleted_by} IS NULL)`,
+    ),
+    uniqueIndex("metadata_active_project_product_unique")
+      .on(table.project_id, table.product_id)
+      .where(sql`${table.deleted_at} is null`),
     unique("products_meta_data_project_id_id_unique").on(table.project_id, table.id),
   ],
 )

@@ -4,7 +4,7 @@ import { inventories } from "../schemas/inventory.schema"
 import { productMetaData, products } from "../schemas/product.schema"
 import { projects } from "../schemas/project.schema"
 import { wells } from "../schemas/well.schema"
-import type { Page, ProjectScope } from "../types/scope.type"
+import type { Editor, Page, ProjectScope } from "../types/scope.type"
 
 export { inspectStock } from "./inventory-stock"
 
@@ -104,6 +104,7 @@ export async function projectProduct(
     .where(
       and(
         eq(productMetaData.id, id),
+        isNull(productMetaData.deleted_at),
         eq(projects.id, scope.project_id),
         eq(projects.organization_id, scope.organization_id),
       ),
@@ -192,6 +193,7 @@ export async function listProjectProducts(
   const filter = and(
     eq(productMetaData.organization_id, scope.organization_id),
     eq(productMetaData.project_id, scope.project_id),
+    isNull(productMetaData.deleted_at),
     filters.id ? eq(productMetaData.id, filters.id) : undefined,
     filters.unit ? eq(products.unit, filters.unit) : undefined,
     filters.search ? sql`strpos(lower(${products.name}), lower(${filters.search})) > 0` : undefined,
@@ -232,6 +234,41 @@ export async function listProjectProducts(
   }
 }
 
+// Includes deleted movements because they can still be restored.
+export async function hasInventoryHistory(tx: Transaction, scope: ProjectScope, id: string) {
+  const [movement] = await tx
+    .select({ id: inventories.id })
+    .from(inventories)
+    .where(
+      and(eq(inventories.project_id, scope.project_id), eq(inventories.project_product_id, id)),
+    )
+    .limit(1)
+  return Boolean(movement)
+}
+
+export async function softDeleteProjectProduct(
+  tx: Transaction,
+  editor: Editor,
+  id: string,
+  version: number,
+) {
+  const now = new Date()
+  const [row] = await tx
+    .update(productMetaData)
+    .set({ deleted_at: now, deleted_by: editor.actor_id, updated_at: now, version: version + 1 })
+    .where(
+      and(
+        eq(productMetaData.organization_id, editor.organization_id),
+        eq(productMetaData.project_id, editor.project_id),
+        eq(productMetaData.id, id),
+        eq(productMetaData.version, version),
+        isNull(productMetaData.deleted_at),
+      ),
+    )
+    .returning({ version: productMetaData.version, updated_at: productMetaData.updated_at })
+  return row
+}
+
 export async function setContractPrice(
   tx: Transaction,
   scope: ProjectScope,
@@ -245,6 +282,7 @@ export async function setContractPrice(
     .where(
       and(
         eq(productMetaData.id, id),
+        isNull(productMetaData.deleted_at),
         eq(productMetaData.project_id, scope.project_id),
         eq(productMetaData.version, version),
       ),
@@ -257,7 +295,7 @@ type CatalogProduct = Pick<
   typeof products.$inferInsert,
   "name" | "unit" | "size" | "specific_gravity"
 >
-type Contract = Pick<typeof productMetaData.$inferInsert, "origin" | "unit_price">
+type Contract = Pick<typeof productMetaData.$inferInsert, "origin">
 
 export async function addProjectProduct(
   tx: Transaction,
