@@ -13,6 +13,7 @@ import {
   Table2,
 } from "lucide-react"
 import { lazy, Suspense, useState } from "react"
+import { Pumps, type PumpWorkspace } from "../features/pumps"
 import { UnitSettings } from "../features/units"
 import type { View } from "./commands"
 import { DateControls, displayDay, type Selection } from "./context"
@@ -181,6 +182,7 @@ export function WellDetails({ selection }: { selection: Selection }) {
 }
 
 export function Workspace({
+  pumps,
   canLeave,
   selection,
   view,
@@ -188,6 +190,7 @@ export function Workspace({
   inspector,
   toggleInspector,
 }: {
+  pumps: PumpWorkspace
   canLeave: React.RefObject<(() => boolean) | null>
   selection: Selection
   view: View
@@ -198,6 +201,18 @@ export function Workspace({
   const report = view === "Daily report"
   const diagram = view === "Well schematic"
   const { hasPreview, bore, well, day } = selection
+  if (view === "Mud Pumps")
+    return (
+      <main id="workspace" className="flex min-w-0 flex-1 flex-col overflow-auto p-4 lg:p-6">
+        <Suspense fallback={<p role="status">Loading pumps…</p>}>
+          <Pumps
+            w={pumps}
+            canLeave={canLeave}
+            dateControls={<DateControls selection={selection} />}
+          />
+        </Suspense>
+      </main>
+    )
   if (view === "Unit Settings") {
     return (
       <main id="workspace" className="min-w-0 flex-1 overflow-auto p-4 lg:p-6">

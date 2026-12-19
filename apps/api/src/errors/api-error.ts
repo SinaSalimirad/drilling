@@ -9,6 +9,11 @@ const errors = {
   PRODUCT_DETAILS_LOCKED: [409, "Only origin can change for a product with inventory history."],
   PRODUCT_IN_USE: [409, "A selected product has inventory history. No products were deleted."],
   VERSION_CONFLICT: [409, "The record changed. Refresh before editing."],
+  CASCADE_PREVIEW_STALE: [409, "The impact changed. Review the refreshed preview."],
+  PUMP_IN_USE: [
+    409,
+    "Remove current configurations and daily operations before deleting the pump.",
+  ],
   RESOURCE_LOCKED: [409, "Another editor holds this record."],
   LOCK_EXPIRED: [409, "The edit lock is missing, expired or no longer yours."],
   INITIAL_NOT_FIRST: [

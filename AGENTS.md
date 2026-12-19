@@ -23,6 +23,7 @@ Status: Consolidated through architecture documents 01–10, including updated f
 | `docs/architecture/05-schema-and-validation.md` | Defining schemas, contracts, naming, types, validation, numeric precision, or error handling |
 | `docs/architecture/06-unit-system.md` | Working with measurements, unit conversion, preferences, engineering formulas, precision, or measurement-related UI |
 | `docs/modules/UNITS.md` | Implemented catalogue, presets, scoped preference API, display precision and Wellbore integration |
+| `docs/modules/PUMPS.md` | Mud Pumps, Triplex calculations, date-effective configuration, corrections and reporting reads |
 | `docs/architecture/07-domain-model.md` | Designing entities, relationships, module ownership, date resolution, inventory, report aggregation, or entity lifecycles |
 | `docs/architecture/08-authentication-and-authorization.md` | Implementing authentication, sessions, authorization, roles, permissions, project assignments, tenant isolation, or authentication audit |
 | `docs/architecture/09-module-architecture.md` | Designing module boundaries, data ownership, inter-module communication, public interfaces, shared logic, module structure, or implementation order |

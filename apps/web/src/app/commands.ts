@@ -60,6 +60,7 @@ export const views = [
   "Mud properties",
   "Trends",
   "Well schematic",
+  "Mud Pumps",
   "Inventory",
   "Product",
   "Project",
@@ -70,6 +71,7 @@ export type View = (typeof views)[number]
 export function isDataView(view: View) {
   return (
     view === "Product" ||
+    view === "Mud Pumps" ||
     view === "Inventory" ||
     view === "Project" ||
     view === "Well" ||
@@ -98,6 +100,7 @@ export type Group = { label: string; commands: Command[] }
 
 export function commandGroups(state: {
   view: View
+  pumpCommands?: Group[]
   geometry?: WellboreWorkspace
   hasPreview: boolean
   explorer: boolean
@@ -202,14 +205,14 @@ export function commandGroups(state: {
       ? geometryGroups(state.geometry)
       : [group("Geometry", unavailable("Surveys", Ruler))],
     Equipment: [
-      well,
+      ...(state.pumpCommands ? [] : [well]),
       group(
         "Equipment",
-        unavailable("Pumps", Gauge),
+        view("Mud Pumps", Gauge),
         unavailable("Drill string", Wrench),
         unavailable("Solids control", Cog),
       ),
-      panels,
+      ...(state.pumpCommands ?? [panels]),
     ],
     Calculations: [
       mud,

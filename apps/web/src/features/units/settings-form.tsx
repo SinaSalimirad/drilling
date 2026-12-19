@@ -158,6 +158,7 @@ export function SettingsForm({
         <strong>
           {labels[scope]}
           {scope === "geometry" && " · Geometry"}
+          {scope === "pumps" && " · Mud Pumps"}
         </strong>
         <span className="rounded border bg-muted px-2 py-1 text-xs capitalize">
           {draft.mode === "partial" ? "Partial override" : draft.mode}

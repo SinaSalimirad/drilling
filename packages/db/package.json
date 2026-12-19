@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./pumps": "./src/queries/pumps.ts",
     "./units": "./src/queries/unit-preferences.ts",
     "./seed": "./src/seed/demo.ts",
     "./history": "./src/history.ts",

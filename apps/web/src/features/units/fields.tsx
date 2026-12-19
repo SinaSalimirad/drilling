@@ -9,6 +9,7 @@ import {
 } from "@drilling/ui/components/table"
 import {
   type Effective,
+  isDisplayUnit,
   MAX_PRECISION,
   type Preferences,
   quantities,
@@ -17,7 +18,7 @@ import {
 import { RotateCcw } from "lucide-react"
 import { Fragment } from "react"
 
-export const labels = { project: "Project", well: "Well", geometry: "Module" }
+export const labels = { project: "Project", well: "Well", geometry: "Module", pumps: "Module" }
 const digits = Array.from({ length: MAX_PRECISION + 1 }, (_, n) => n)
 export function Fields({
   scope,
@@ -108,11 +109,13 @@ export function Fields({
                             ` · ${units.find((u) => u.id === row.unit)?.symbol}`}
                         </option>
                       )}
-                      {units.map((u) => (
-                        <option key={u.id} value={u.id} title={u.label}>
-                          {u.symbol}
-                        </option>
-                      ))}
+                      {units
+                        .filter((u) => isDisplayUnit(key, u.id))
+                        .map((u) => (
+                          <option key={u.id} value={u.id} title={u.label}>
+                            {u.symbol}
+                          </option>
+                        ))}
                     </select>
                     {reset("units")}
                   </div>

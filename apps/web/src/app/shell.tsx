@@ -9,6 +9,7 @@ import {
   Unplug,
 } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
+import { usePumps } from "../features/pumps"
 import { useWellbore, Wellbore } from "../features/wellbore"
 import {
   type Command,
@@ -49,11 +50,19 @@ export function Shell({
   const [explorer, setExplorer] = useState(() => window.innerWidth >= 1024)
   const [inspector, setInspector] = useState(false)
   const [width, setWidth] = useState(260)
-  const [view, setView] = useState<View>("Daily report")
+  const [view, setView] = useState<View>(active === "Equipment" ? "Mud Pumps" : "Daily report")
+  const pumps = usePumps(!geometry && view === "Mud Pumps", selection.day)
   const canLeave = useRef<(() => boolean) | null>(null)
   function show(next: View) {
-    if (view !== next && canLeave.current && !canLeave.current()) return
+    if (view !== next && canLeave.current && !canLeave.current()) return false
     setView(next)
+    return true
+  }
+  function selectModule(tab: Module) {
+    if (tab === "Equipment" && view !== "Mud Pumps") {
+      if (!show("Mud Pumps")) return
+    }
+    select(tab)
   }
   const projectView = isDataView(view)
   const [dialog, open] = useState<DialogName | null>(null)
@@ -83,10 +92,12 @@ export function Shell({
     setInspector((value) => !value)
   }
   const groups = commandGroups({
+    pumpCommands: view === "Mud Pumps" && !geometry ? pumps.commands : undefined,
     view,
     show: (next) => {
-      show(next)
-      if (geometry) select("Home")
+      if (!show(next)) return
+      if (next === "Mud Pumps") select("Equipment")
+      else if (geometry) select("Home")
     },
     geometry: geometry ? studio : undefined,
     hasPreview: selection.hasPreview,
@@ -101,7 +112,7 @@ export function Shell({
   const commands: Command[] = modules.map((tab) => ({
     label: tab,
     icon: Columns2,
-    run: () => select(tab),
+    run: () => selectModule(tab),
   }))
   for (const group of geometry ? groups.Geometry : Object.values(groups).flat()) {
     for (const command of group.commands) {
@@ -138,7 +149,7 @@ export function Shell({
       <Ribbon
         active={active}
         groups={groups[active]}
-        select={select}
+        select={selectModule}
         layout={layout}
         setLayout={setLayout}
       />
@@ -162,6 +173,7 @@ export function Shell({
               </div>
             )}
             <Workspace
+              pumps={pumps}
               canLeave={canLeave}
               view={view}
               show={show}
@@ -236,14 +248,14 @@ export function Shell({
         )}
         <span className="ml-auto">
           <Ruler />
-          {geometry || view === "Unit Settings" ? "Units" : "Oilfield"}
+          {geometry || view === "Mud Pumps" || view === "Unit Settings" ? "Units" : "Oilfield"}
         </span>
         <span>
           {geometry
             ? "Conceptual geometry · Not for calculations"
             : view === "Product"
               ? "Project products"
-              : view === "Inventory"
+              : view === "Inventory" || view === "Mud Pumps"
                 ? displayDay(day)
                 : projectView
                   ? "Project data"

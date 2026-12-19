@@ -46,7 +46,7 @@ export const unitPreferences = pgTable(
     check(
       "unit_preferences_scope",
       sql`(${t.well_id} is null and ${t.module} is null and ${t.mode}='base') or
- (${t.well_id} is not null and (${t.module} is null or ${t.module}='geometry') and ${t.mode} in ('inherited','partial','detached'))`,
+ (${t.well_id} is not null and (${t.module} is null or ${t.module} in ('geometry','pumps')) and ${t.mode} in ('inherited','partial','detached'))`,
     ),
     check(
       "unit_preferences_values",

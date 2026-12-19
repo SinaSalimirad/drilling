@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./pumps": "./src/pumps.ts",
     "./inventory": "./src/inventory.ts"
   }
 }

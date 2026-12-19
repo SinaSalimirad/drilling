@@ -55,6 +55,7 @@ export default function UnitSettings({ canLeave }: { canLeave: Guard }) {
           {project.name}
           {well && ` / ${well.name}`}
           {target.scope === "geometry" && " / Geometry"}
+          {target.scope === "pumps" && " / Mud Pumps"}
         </span>
       </header>
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(22rem,1fr)] gap-3 lg:grid-rows-1 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -71,7 +72,10 @@ export default function UnitSettings({ canLeave }: { canLeave: Guard }) {
             {wells.map((row) => (
               <div key={row.id}>
                 {item("well", row.id, row.name)}
-                <div className="ml-3 border-l pl-2">{item("geometry", row.id, "Geometry")}</div>
+                <div className="ml-3 border-l pl-2">
+                  {item("geometry", row.id, "Geometry")}
+                  {item("pumps", row.id, "Mud Pumps")}
+                </div>
               </div>
             ))}
           </div>

@@ -39,7 +39,7 @@ export async function writePreferences(
   preferences: Preferences,
   version: number,
 ) {
-  const module = scope === "geometry" ? "geometry" : null
+  const module = scope === "geometry" || scope === "pumps" ? scope : null
   const values = { ...preferences, version: version + 1 }
   if (version === 0) {
     await tx.insert(table).values({

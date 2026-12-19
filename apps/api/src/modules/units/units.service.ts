@@ -48,9 +48,10 @@ async function authorize(tx: Transaction, editor: Editor, p: UnitParams) {
 async function current(tx: Transaction, editor: Editor, p: UnitParams) {
   await authorize(tx, editor, p)
   const rows = await preferenceRows(tx, editor, p.scope === "project" ? null : p.owner_id)
-  const versions = { project: 0, well: 0, geometry: 0 }
+  const versions = { project: 0, well: 0, geometry: 0, pumps: 0 }
   let parent: Effective = {}
   for (const scope of scopes) {
+    if (scope !== "project" && scope !== "well" && scope !== p.scope) continue
     const row = rows.find((r) => (r.module ?? (r.well_id ? "well" : "project")) === scope)
     versions[scope] = row?.version ?? 0
     let preferences = row

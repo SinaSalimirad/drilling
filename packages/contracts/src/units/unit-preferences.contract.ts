@@ -1,4 +1,11 @@
-import { isCompatible, MAX_PRECISION, quantities, type Scope, scopes } from "@drilling/units"
+import {
+  isCompatible,
+  isDisplayUnit,
+  MAX_PRECISION,
+  quantities,
+  type Scope,
+  scopes,
+} from "@drilling/units"
 import { z } from "zod"
 import { versionInfo } from "../editing.contract"
 import { pageInfo, pageQuery } from "../page.contract"
@@ -29,6 +36,7 @@ export function validPreferences(scope: Scope, input: unknown) {
   const keys = quantities(scope).map((q) => q.key)
   const fields = [...Object.keys(units), ...Object.keys(precision)]
   if (fields.some((k) => !keys.some((key) => key === k))) return false
+  if (!Object.entries(units).every(([key, unit]) => isDisplayUnit(key, unit))) return false
   if (mode === "inherited") return fields.length === 0
   if (mode === "partial") return fields.length > 0
   return keys.every((k) => units[k] !== undefined && precision[k] !== undefined)
@@ -46,7 +54,12 @@ const effective = z
   )
   .refine((map) => Object.entries(map).every(([key, v]) => isCompatible(key, v.unit)))
 const version = z.int32().nonnegative()
-const versions = z.strictObject({ project: version, well: version, geometry: version })
+const versions = z.strictObject({
+  project: version,
+  well: version,
+  geometry: version,
+  pumps: version,
+})
 export const settingsSchema = unitParams
   .extend({
     preferences: preferencesSchema,

@@ -31,11 +31,18 @@ function quantity<const K extends string>(
     canonical: canonical.id,
     precision,
     presets: { oilfield: canonical.id, si: si.id, us_customary: us.id },
-    units: [canonical, si, ...(us === canonical ? [] : [us]), ...extra],
+    units: [
+      canonical,
+      ...(si === canonical ? [] : [si]),
+      ...(us === canonical ? [] : [us]),
+      ...extra,
+    ],
   }
 }
 export const MD_UNIT = "ft"
 export const DEPTH_UNITS = [MD_UNIT, "m"] as const
+const strokes = unit("strokes/min", "strokes/min", "Strokes per minute")
+const percent = unit("%", "%", "Percent", 100)
 export const registry = [
   quantity(
     "depth",
@@ -139,13 +146,50 @@ export const registry = [
     "Drilling",
     unit("us_gal/min", "US gal/min", "US gallon per minute"),
     unit("L/min", "L/min", "Litre per minute", gallon * 1000),
+    undefined,
+    [unit("m3/min", "m³/min", "Cubic metre per minute", gallon)],
   ),
+  quantity(
+    "stroke_length",
+    "Stroke length",
+    "Drilling",
+    unit("in", "in", "Inch"),
+    unit("mm", "mm", "Millimetre", inch * 1000),
+  ),
+  quantity(
+    "displacement",
+    "Pump displacement",
+    "Drilling",
+    unit("bbl/stroke", "bbl/stroke", "Petroleum barrel per stroke"),
+    unit("L/stroke", "L/stroke", "Litre per stroke", barrel * 1000),
+    unit("us_gal/stroke", "US gal/stroke", "US liquid gallon per stroke", 42),
+    [],
+    4,
+  ),
+  quantity("spm", "Pump speed", "Drilling", strokes, strokes),
+  {
+    ...quantity(
+      "efficiency",
+      "Volumetric efficiency",
+      "Drilling",
+      unit("ratio", "1", "Dimensionless ratio"),
+      percent,
+    ),
+    presets: { oilfield: "%", si: "%", us_customary: "%" },
+  },
   quantity(
     "penetration_rate",
     "Rate of penetration",
     "Drilling",
     unit("ft/h", "ft/h", "Foot per hour"),
     unit("m/h", "m/h", "Metre per hour", foot),
+  ),
+  quantity(
+    "power",
+    "Rated power",
+    "Mechanical",
+    unit("hp", "hp", "Mechanical horsepower"),
+    unit("kW", "kW", "Kilowatt", (550 * foot * poundForce) / 1000),
   ),
   quantity(
     "mass",

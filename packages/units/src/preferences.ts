@@ -1,5 +1,5 @@
 import { type Preset, registry } from "./registry"
-export const scopes = ["project", "well", "geometry"] as const
+export const scopes = ["project", "well", "geometry", "pumps"] as const
 export type Scope = (typeof scopes)[number]
 export type Preferences = {
   mode: "base" | "inherited" | "partial" | "detached"
@@ -10,7 +10,25 @@ export type Effective = Record<
   string,
   { unit: string; precision: number; unit_source: Scope; precision_source: Scope }
 >
+// Ratios are internal. All presets and custom display preferences use percent.
+export function isDisplayUnit(key: string, unit: string) {
+  return key !== "efficiency" || unit === "%"
+}
+
 export function quantities(scope: Scope) {
+  if (scope === "pumps")
+    return registry.filter((q) =>
+      [
+        "diameter",
+        "pressure",
+        "flow_rate",
+        "power",
+        "stroke_length",
+        "displacement",
+        "spm",
+        "efficiency",
+      ].includes(q.key),
+    )
   return registry.filter((q) => scope !== "geometry" || q.group === "Geometry")
 }
 export function presetUnits(scope: Scope, preset: Preset) {
@@ -30,7 +48,7 @@ export function resolve(scope: Scope, own: Preferences, parent: Effective = {}):
     const key = q.key
     const inherited = own.mode === "detached" || own.mode === "base" ? undefined : parent[key]
     result[key] = {
-      unit: own.units[key] ?? inherited?.unit ?? q.canonical,
+      unit: own.units[key] ?? inherited?.unit ?? q.presets.oilfield,
       precision: own.precision[key] ?? inherited?.precision ?? q.precision,
       unit_source: own.units[key] === undefined && inherited ? inherited.unit_source : scope,
       precision_source:

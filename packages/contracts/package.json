@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./pumps": "./src/pumps/pump.contract.ts",
     "./units": "./src/units/unit-preferences.contract.ts",
     "./errors": "./src/errors/error.contract.ts",
     "./inventory": "./src/inventory/inventory.contract.ts",

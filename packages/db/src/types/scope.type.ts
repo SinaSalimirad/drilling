@@ -11,5 +11,9 @@ export type Resource = {
     | "project_units"
     | "well_units"
     | "geometry_units"
+    | "pumps_units"
+    | "mud_pump"
+    | "pump_configuration"
+    | "pump_operation"
   entity_id: string
 }
