@@ -5,7 +5,9 @@ const origin =
   import.meta.env.VITE_API_ORIGIN ||
   (import.meta.env.DEV ? "http://127.0.0.1:3000" : window.location.origin)
 
-export const api = treaty<App>(origin, {
+function client(projectId?: string) {
+  return treaty<App>(origin, {
+  headers: projectId ? { "X-Project-Id": projectId } : {},
   parseDate: false,
   onRequest(_path, init) {
     // Eden adds a JSON Content-Type to bodyless queries, triggering an unnecessary preflight.
@@ -15,3 +17,9 @@ export const api = treaty<App>(origin, {
     }
   },
 }).api.v1
+}
+export const api = client()
+export type ProjectApi = typeof api
+export function projectApi(projectId: string): ProjectApi {
+  return client(projectId)
+}

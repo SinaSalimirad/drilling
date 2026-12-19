@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import {
   componentKinds,
   diameterLabel,
@@ -52,10 +53,11 @@ function History({
   row: GeometryRecord
   restore: (id: string) => void
 }) {
+  const { api } = useProject()
   const [page, setPage] = useState(1)
   const query = useQuery({
     queryKey: ["geometry", row.well_id, row.wellbore_id, "history", row.id, page],
-    queryFn: ({ signal }) => versions(row, page, signal),
+    queryFn: ({ signal }) => versions(api, row, page, signal),
     retry: false,
   })
   return (
@@ -104,6 +106,7 @@ function Editor({
   bore: string
   restore?: string
 }) {
+  const { api } = useProject()
   const client = useQueryClient()
   const removing = w.editor === "Remove section"
   const [units] = useState(w.units)
@@ -112,11 +115,11 @@ function Editor({
   const [problem, setProblem] = useState("")
   const consumed = useRef(false)
   const review = useMutation({
-    mutationFn: (change: GeometryChange) => preview(w.well, bore, change),
+    mutationFn: (change: GeometryChange) => preview(api, w.well, bore, change),
     retry: false,
   })
   const save = useMutation({
-    mutationFn: (confirmation: GeometryConfirmation) => apply(w.well, bore, confirmation),
+    mutationFn: (confirmation: GeometryConfirmation) => apply(api, w.well, bore, confirmation),
     retry: false,
     onSuccess: async (result) => {
       consumed.current = true
@@ -132,9 +135,9 @@ function Editor({
     let active = true
     let key = ""
     const release = (id: string) =>
-      releaseGeometry(row, id).catch(() => console.warn("Geometry lease release unverified"))
+      releaseGeometry(api, row, id).catch(() => console.warn("Geometry lease release unverified"))
     const start = setTimeout(() => {
-      void lease(row)
+      void lease(api, row)
         .then((id) => {
           if (!active) return release(id)
           key = id
@@ -146,7 +149,7 @@ function Editor({
     }, 0)
     const timer = setInterval(() => {
       if (key && !consumed.current)
-        void lease(row, key).catch((error) => {
+        void lease(api, row, key).catch((error) => {
           if (active) setLost(message(error))
         })
     }, 120000)
@@ -156,7 +159,7 @@ function Editor({
       clearInterval(timer)
       if (key && !consumed.current) void release(key)
     }
-  }, [row])
+  }, [api, row])
   const form = useForm({
     defaultValues: {
       layer: row?.layer ?? "Actual",

@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import { priceSchema } from "@drilling/contracts/products"
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
@@ -21,13 +22,14 @@ export function UnitPrices() {
 }
 
 function PriceDialog({ onClose }: { onClose: () => void }) {
+  const { api, projectId } = useProject()
   const client = useQueryClient()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
   const query = { page: String(page), page_size: "10", search: search.trim() }
   const catalog = useQuery({
-    queryKey: ["project-products", query],
-    queryFn: ({ signal }) => listProducts(query, signal),
+    queryKey: ["project-products", projectId, query],
+    queryFn: ({ signal }) => listProducts(api, query, signal),
     retry: false,
     gcTime: 0,
   })
@@ -35,7 +37,7 @@ function PriceDialog({ onClose }: { onClose: () => void }) {
   const [edit, setEdit] = useState<PriceEdit | null>(null)
   const mounted = useRef(false)
   const active = useRef<PriceEdit | null>(null)
-  const release = useMutation({ mutationFn: cancelPriceEdit })
+  const release = useMutation({ mutationFn: (value: PriceEdit) => cancelPriceEdit(api, value) })
   const { mutate: releaseLock } = release
   useEffect(() => {
     mounted.current = true
@@ -45,7 +47,7 @@ function PriceDialog({ onClose }: { onClose: () => void }) {
     }
   }, [releaseLock])
   const acquire = useMutation({
-    mutationFn: startPriceEdit,
+    mutationFn: (value: PriceEdit["row"]) => startPriceEdit(api, value),
     onSuccess: (lease) => {
       if (!mounted.current) return releaseLock(lease)
       active.current = lease
@@ -54,7 +56,7 @@ function PriceDialog({ onClose }: { onClose: () => void }) {
   })
   const save = useMutation({
     mutationFn: ({ lease, price }: { lease: PriceEdit; price: string | null }) =>
-      updatePrice(lease, price),
+      updatePrice(api, lease, price),
     retry: false,
     onSuccess: () => {
       active.current = null

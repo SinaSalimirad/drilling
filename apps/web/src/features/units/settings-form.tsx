@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import { type Settings, validPreferences } from "@drilling/contracts/units"
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
@@ -35,6 +36,7 @@ export function SettingsForm({
   canLeave: RefObject<(() => boolean) | null>
   refresh: () => Promise<unknown>
 }) {
+  const { api } = useProject()
   const client = useQueryClient()
   const { scope, owner_id } = state
   const [lock, setLock] = useState("")
@@ -45,7 +47,7 @@ export function SettingsForm({
   const acquire = useMutation({
     mutationFn: async () => {
       await refresh()
-      return edit({ scope, owner_id })
+      return edit(api, { scope, owner_id })
     },
     retry: false,
     onSuccess: (id) => {
@@ -55,7 +57,7 @@ export function SettingsForm({
     },
   })
   const mutation = useMutation({
-    mutationFn: (change: Preferences | string) => save(state, lock, change),
+    mutationFn: (change: Preferences | string) => save(api, state, lock, change),
     retry: false,
     onSuccess: async (result) => {
       consumed.current = lock
@@ -96,7 +98,7 @@ export function SettingsForm({
     const target = { scope, owner_id }
     let active = true
     const timer = setInterval(() => {
-      void edit(target, lock).catch(() => {
+      void edit(api, target, lock).catch(() => {
         if (active) setLost(true)
       })
     }, 120000)
@@ -105,9 +107,9 @@ export function SettingsForm({
       clearInterval(timer)
       // Saving consumes the lease in the write transaction.
       if (consumed.current !== lock)
-        void release(target, lock).catch(() => console.warn("Could not verify unit lock release"))
+        void release(api, target, lock).catch(() => console.warn("Could not verify unit lock release"))
     }
-  }, [lock, scope, owner_id])
+  }, [api, lock, scope, owner_id])
   useEffect(() => {
     canLeave.current = () =>
       !pending && (!dirty || window.confirm("Discard unsaved unit settings?"))
@@ -292,10 +294,11 @@ function HistoryPanel({
   enabled: boolean
   restore: (id: string) => void
 }) {
+  const { api } = useProject()
   const [page, setPage] = useState(1)
   const query = useQuery({
     queryKey: [...settingsKey(state), "history", page],
-    queryFn: ({ signal }) => getHistory(state, page, signal),
+    queryFn: ({ signal }) => getHistory(api, state, page, signal),
     retry: false,
   })
   return (

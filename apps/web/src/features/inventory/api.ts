@@ -10,7 +10,7 @@ import {
   leaseResponseSchema,
   type Movements,
 } from "@drilling/contracts/inventory"
-import { api } from "../../lib/api"
+import type { ProjectApi } from "../../lib/api"
 
 export function inventoryError(error: unknown) {
   const result = errorResponse.safeParse(error)
@@ -21,7 +21,7 @@ export function inventoryError(error: unknown) {
 
 export { listWells } from "../../lib/project-wells"
 
-export async function listInventory(
+export async function listInventory(api: ProjectApi, 
   wellId: string,
   day: string,
   page: number,
@@ -42,10 +42,10 @@ export async function listInventory(
   return inventoryPageSchema.parse(data)
 }
 
-const lock = (id: string) => api({ entity: "inventory" })({ id }).lock
+const lock = (api: ProjectApi, id: string) => api({ entity: "inventory" })({ id }).lock
 
-export async function beginEdit(row: InventoryRow) {
-  const { data, error } = await lock(row.id).post({})
+export async function beginEdit(api: ProjectApi, row: InventoryRow) {
+  const { data, error } = await lock(api, row.id).post({})
   if (error) throw error.value
   const lease = leaseResponseSchema.parse(data)
   return { row, guard: { lock_id: lease.lock_id, expected_version: row.version } }
@@ -53,12 +53,12 @@ export async function beginEdit(row: InventoryRow) {
 
 export type InventoryEdit = Awaited<ReturnType<typeof beginEdit>>
 
-export async function cancelEdit({ row, guard }: InventoryEdit) {
-  const { error } = await lock(row.id).delete({ lock_id: guard.lock_id })
+export async function cancelEdit(api: ProjectApi, { row, guard }: InventoryEdit) {
+  const { error } = await lock(api, row.id).delete({ lock_id: guard.lock_id })
   if (error) throw error.value
 }
 
-export async function saveEdit(edit: InventoryEdit, changes: Movements | null) {
+export async function saveEdit(api: ProjectApi, edit: InventoryEdit, changes: Movements | null) {
   const endpoint = api.inventory({ inventory_id: edit.row.id })
   if (changes === null) {
     const { data, error } = await endpoint.delete(edit.guard)
@@ -70,7 +70,7 @@ export async function saveEdit(edit: InventoryEdit, changes: Movements | null) {
   return inventoryRowSchema.parse(data)
 }
 
-export async function createEntry(wellId: string, input: CreateInventory) {
+export async function createEntry(api: ProjectApi, wellId: string, input: CreateInventory) {
   const { data, error } = await api
     .wells({ well_id: wellId })
     .inventory.post(createInventorySchema.parse(input))
@@ -78,7 +78,7 @@ export async function createEntry(wellId: string, input: CreateInventory) {
   return inventoryRowSchema.parse(data)
 }
 
-export async function listSections(wellId: string, page: number, signal: AbortSignal) {
+export async function listSections(api: ProjectApi, wellId: string, page: number, signal: AbortSignal) {
   const { data, error } = await api.wells({ well_id: wellId }).sections.get({
     query: { page: String(page), page_size: "100" },
     fetch: { signal },

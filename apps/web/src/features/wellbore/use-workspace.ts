@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import type { GeometryRecord } from "@drilling/contracts/geometry"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
@@ -15,32 +16,33 @@ export type Editor =
   | "Rename wellbore"
   | "Wellbore history"
 export function useWorkspace(active: boolean) {
+  const { api, projectId } = useProject()
   const [selectedWell, setWell] = useState("")
   const catalogQuery = useQuery({
-    queryKey: ["inventory-wells", "wellbore-catalog"],
+    queryKey: ["inventory-wells", projectId, "wellbore-catalog"],
     enabled: active,
-    queryFn: async ({ signal }) => (await import("./api")).catalog(signal),
+    queryFn: async ({ signal }) => (await import("./api")).catalog(api, signal),
     retry: false,
   })
   const wells = catalogQuery.data?.wells ?? []
   const firstWell = wells[0]?.id
   useEffect(() => {
-    if (!selectedWell && firstWell) setWell(firstWell)
-  }, [selectedWell, firstWell])
+    if (firstWell && !wells.some((well) => well.id === selectedWell)) setWell(firstWell)
+  }, [selectedWell, firstWell, wells])
   const current = wells.find((row) => row.id === selectedWell)
   const well = current?.id ?? ""
   const [asOf, setAsOf] = useState<string>()
   const tree = useQuery({
     queryKey: asOf ? ["recorded-wellbores", well, asOf] : ["wellbores", well],
     enabled: active && !!well && !catalogQuery.isError,
-    queryFn: async ({ signal }) => (await import("./api")).hierarchy(well, signal, asOf),
+    queryFn: async ({ signal }) => (await import("./api")).hierarchy(api, well, signal, asOf),
     retry: false,
   })
   const target = { scope: "geometry", owner_id: well } as const
   const preferences = useQuery({
     queryKey: settingsKey(target),
     enabled: active && !!well,
-    queryFn: ({ signal }) => fetchSettings(target, signal),
+    queryFn: ({ signal }) => fetchSettings(api, target, signal),
     retry: false,
   })
   const units = measurements(preferences.data?.effective)
@@ -69,7 +71,7 @@ export function useWorkspace(active: boolean) {
     queryKey: ["geometry", well, boreId, asOf ?? null],
     enabled: active && ready && !!boreId,
     queryFn: async ({ signal }) =>
-      (await import("./geometry-api")).loadGeometry(well, boreId, signal, asOf),
+      (await import("./geometry-api")).loadGeometry(api, well, boreId, signal, asOf),
     retry: false,
     refetchOnWindowFocus: false,
   })
@@ -104,7 +106,8 @@ export function useWorkspace(active: boolean) {
   function update(change: Partial<Selection>) {
     setSelections((prev) => ({ ...prev, [well]: { ...selection, ...change } }))
   }
-  function context(wellId: string) {
+  function context(wellId: string, boreId?: string) {
+    if (boreId) setSelections((prev) => ({ ...prev, [wellId]: { boreId, sectionId: "" } }))
     edit(null)
     setAsOf(undefined)
     setWell(wellId)

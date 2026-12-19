@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import {
   type CreateWellbore,
   createWellboreSchema,
@@ -64,8 +65,9 @@ function CreateDialog({
   saved,
   close,
 }: Actions & { unit: string; wellId: string; parent?: Wellbore }) {
+  const { api } = useProject()
   const save = useMutation({
-    mutationFn: (input: CreateWellbore) => create(wellId, input),
+    mutationFn: (input: CreateWellbore) => create(api, wellId, input),
     onSuccess: saved,
     retry: false,
   })
@@ -224,12 +226,13 @@ function CreateDialog({
 }
 
 function RenameDialog({ row, close, saved }: Actions & { row: Wellbore }) {
+  const { api } = useProject()
   const lock = useRef<string | null>(null)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState("")
-  const { mutateAsync: start } = useMutation({ mutationFn: acquire, retry: false })
+  const { mutateAsync: start } = useMutation({ mutationFn: (value: Wellbore) => acquire(api, value), retry: false })
   const { mutateAsync: extend } = useMutation({
-    mutationFn: (id: string) => renew(row, id),
+    mutationFn: (id: string) => renew(api, row, id),
     retry: false,
   })
   useEffect(() => {
@@ -255,7 +258,7 @@ function RenameDialog({ row, close, saved }: Actions & { row: Wellbore }) {
       }, 120000)
     }
     function discard(id: string) {
-      void release(row, id).catch(() => console.warn("Could not verify wellbore lock release"))
+      void release(api, row, id).catch(() => console.warn("Could not verify wellbore lock release"))
     }
     // Delay acquisition until mounted, including React development remounts.
     timer = window.setTimeout(async () => {
@@ -266,7 +269,7 @@ function RenameDialog({ row, close, saved }: Actions & { row: Wellbore }) {
           return
         }
         lock.current = lease.lock_id
-        const version = await currentVersion(row)
+        const version = await currentVersion(api, row)
         if (disposed) return
         if (version !== row.version) {
           setFailure("Version changed. Close this dialog and refresh before editing.")
@@ -286,9 +289,9 @@ function RenameDialog({ row, close, saved }: Actions & { row: Wellbore }) {
       if (lock.current) discard(lock.current)
       lock.current = null
     }
-  }, [row, start, extend])
+  }, [api, row, start, extend])
   const save = useMutation({
-    mutationFn: (input: { name: string; id: string }) => rename(row, input.id, input.name),
+    mutationFn: (input: { name: string; id: string }) => rename(api, row, input.id, input.name),
     retry: false,
     onSuccess: async (result) => {
       lock.current = null

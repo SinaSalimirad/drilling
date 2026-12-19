@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import {
   type CatalogRow,
   type CreateProjectProduct,
@@ -111,6 +112,7 @@ function ProductSelect({
 }
 
 export function ProductsScreen() {
+  const { api, projectId } = useProject()
   const client = useQueryClient()
   const [action, setAction] = useState<Action | null>(null)
   const [query, setQuery] = useState("")
@@ -128,8 +130,8 @@ export function ProductsScreen() {
     sort_order: order === "Newest" || order === "Name Z–A" ? "desc" : "asc",
   }
   const catalog = useQuery({
-    queryKey: ["project-products", filters],
-    queryFn: ({ signal }) => listProducts(filters, signal),
+    queryKey: ["project-products", projectId, filters],
+    queryFn: ({ signal }) => listProducts(api, filters, signal),
     retry: false,
     gcTime: 0,
   })
@@ -162,7 +164,7 @@ export function ProductsScreen() {
 
   const refresh = () => client.invalidateQueries({ queryKey: ["project-products"] })
   const save = useMutation({
-    mutationFn: createProduct,
+    mutationFn: (value: CreateProjectProduct) => createProduct(api, value),
     retry: false,
     onSuccess: () => {
       clearFilters()
@@ -173,7 +175,7 @@ export function ProductsScreen() {
   })
   const remove = useMutation({
     mutationFn: (items: Selection[]) =>
-      deleteProducts({
+      deleteProducts(api, {
         items: items.map(({ id, expected_version }) => ({ id, expected_version })),
       }),
     retry: false,
@@ -190,7 +192,7 @@ export function ProductsScreen() {
   const active = useRef<ProductEdit | null>(null)
   const mounted = useRef(false)
   const release = useMutation({
-    mutationFn: ({ row, lock_id }: ProductEdit) => releaseProductLock(row.id, lock_id),
+    mutationFn: ({ row, lock_id }: ProductEdit) => releaseProductLock(api, row.id, lock_id),
     retry: false,
   })
   const { mutate: releaseLock } = release
@@ -202,7 +204,7 @@ export function ProductsScreen() {
     }
   }, [releaseLock])
   const acquire = useMutation({
-    mutationFn: async (row: CatalogRow) => ({ row, lock_id: await acquireProductLock(row.id) }),
+    mutationFn: async (row: CatalogRow) => ({ row, lock_id: await acquireProductLock(api, row.id) }),
     retry: false,
     onSuccess: (edit) => {
       if (!mounted.current) return releaseLock(edit)
@@ -212,7 +214,7 @@ export function ProductsScreen() {
   })
   const update = useMutation({
     mutationFn: ({ edit, input }: { edit: ProductEdit; input: CreateProjectProduct }) =>
-      updateProduct(edit, input),
+      updateProduct(api, edit, input),
     retry: false,
     onSuccess: (row) => {
       active.current = null

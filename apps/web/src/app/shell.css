@@ -259,3 +259,23 @@ tbody tr:hover {
     padding: 0;
   }
 }
+
+.tree-row.explorer-row {
+  height: 32px;
+  padding-block: 0;
+  gap: 3px;
+}
+.explorer-row[data-current="true"] {
+  background: var(--accent);
+  color: var(--primary);
+  font-weight: 600;
+}
+.explorer-row.tree-row button[data-node] svg {
+  color: inherit;
+  width: 15px;
+}
+.panel-heading.explorer-heading {
+  font-size: 13px;
+  padding-inline: 10px 6px;
+  gap: 2px;
+}

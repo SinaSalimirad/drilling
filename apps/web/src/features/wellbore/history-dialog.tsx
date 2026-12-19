@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import type { Wellbore } from "@drilling/contracts/wellbore"
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
@@ -45,21 +46,22 @@ export function HistoryDialog({
   close: () => void
   saved: (row: Wellbore) => Promise<void>
 }) {
+  const { api } = useProject()
   const [page, setPage] = useState(1)
   const [asOf, setAsOf] = useState("")
   const recorded = useQuery({
     queryKey: ["recorded-wellbores", row.well_id, asOf],
     enabled: !!asOf,
-    queryFn: ({ signal }) => hierarchy(row.well_id, signal, asOf),
+    queryFn: ({ signal }) => hierarchy(api, row.well_id, signal, asOf),
     retry: false,
   })
   const versions = useQuery({
     queryKey: ["wellbore-history", row.id, page],
-    queryFn: ({ signal }) => history(row, page, signal),
+    queryFn: ({ signal }) => history(api, row, page, signal),
     retry: false,
   })
   const save = useMutation({
-    mutationFn: (id: string) => restore(row, id),
+    mutationFn: (id: string) => restore(api, row, id),
     onSuccess: saved,
     retry: false,
   })

@@ -17,14 +17,16 @@ export function displayDay(day: string) {
   })
 }
 
+export type WorkspaceTarget = { projectId: string; wellId?: string; inventoryPage?: number }
 export function useContextSelection() {
+  const [target, setTarget] = useState<WorkspaceTarget>()
   const [day, setDay] = useState(() => localDay())
   function shift(delta: number) {
     const date = new Date(`${day}T12:00`)
     date.setDate(date.getDate() + delta)
     if (date.getFullYear() > 0 && date.getFullYear() < 10000) setDay(localDay(date))
   }
-  return { day, setDay, shift }
+  return { day, setDay, shift, target, setTarget }
 }
 export type Selection = ReturnType<typeof useContextSelection>
 

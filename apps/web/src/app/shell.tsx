@@ -1,5 +1,7 @@
 import { Columns2, Folder } from "lucide-react"
-import { lazy, Suspense, useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { projectApi } from "../lib/api"
+import { ProjectContext } from "../lib/project-context"
 import { usePumps } from "../features/pumps"
 import { useWellbore, Wellbore } from "../features/wellbore"
 import {
@@ -19,13 +21,21 @@ const Dialog = lazy(async () => ({
   default: (await import("@drilling/ui/components/dialog")).Dialog,
 }))
 
-export function Shell({ active, select }: { active: Module; select: (tab: Module) => void }) {
-  const geometry = active === "Geometry"
-  const studio = useWellbore(geometry)
+type ShellProps = { active: Module; select: (tab: Module) => void }
+export function Shell(props: ShellProps) {
   const selection = useContextSelection()
+  const projectId = selection.target?.projectId ?? ""
+  const project = useMemo(() => ({projectId, api: projectApi(projectId)}), [projectId])
+  return <ProjectContext.Provider value={project}>
+    <ShellContent {...props} selection={selection} />
+  </ProjectContext.Provider>
+}
+function ShellContent({active, select, selection}: ShellProps & {selection: ReturnType<typeof useContextSelection>}) {
+  const geometry = active === "Geometry"
+  const studio = useWellbore(geometry && !!selection.target)
   const [layout, setLayout] = useState<Layout>("Expanded")
   const [view, setView] = useState<View>(active === "Equipment" ? "Mud Pumps" : "Project")
-  const pumps = usePumps(!geometry && view === "Mud Pumps", selection.day)
+  const pumps = usePumps(!!selection.target && !geometry && view === "Mud Pumps", selection.day)
   const canLeave = useRef<(() => boolean) | null>(null)
   function show(next: View) {
     if (view !== next && canLeave.current && !canLeave.current()) return false
@@ -41,14 +51,15 @@ export function Shell({ active, select }: { active: Module; select: (tab: Module
   const [dialog, open] = useState<DialogName | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const close = () => open(null)
+  function navigate(next: View) {
+    if (!show(next)) return
+    if (next === "Mud Pumps") select("Equipment")
+    else if (geometry) select("Home")
+  }
   const groups = commandGroups({
     pumpCommands: view === "Mud Pumps" && !geometry ? pumps.commands : undefined,
     view,
-    show: (next) => {
-      if (!show(next)) return
-      if (next === "Mud Pumps") select("Equipment")
-      else if (geometry) select("Home")
-    },
+    show: navigate,
     geometry: geometry ? studio : undefined,
     openGeometry: () => selectModule("Geometry"),
     dialog: open,
@@ -95,7 +106,12 @@ export function Shell({ active, select }: { active: Module; select: (tab: Module
         layout={layout}
         setLayout={setLayout}
       />
-      {geometry ? (
+      {!selection.target && (geometry || view === "Product" || view === "Inventory" || view === "Unit Settings" || view === "Mud Pumps") ? (
+        <main id="workspace" className="flex-1 p-6">
+          <p className="mb-3">Select a project to open {geometry ? "Geometry" : view}.</p>
+          <button type="button" className="control" onClick={() => navigate("Project")}>Open projects</button>
+        </main>
+      ) : geometry ? (
         <Suspense fallback={<p role="status">Loading wellbores…</p>}>
           <Wellbore w={studio} />
         </Suspense>
@@ -104,7 +120,12 @@ export function Shell({ active, select }: { active: Module; select: (tab: Module
           pumps={pumps}
           canLeave={canLeave}
           view={view}
-          show={show}
+          show={navigate}
+          openGeometry={(wellId, boreId) => {
+            if (canLeave.current?.() === false) return
+            studio.context(wellId, boreId)
+            selectModule("Geometry")
+          }}
           selection={selection}
         />
       )}

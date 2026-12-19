@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import type { Movements } from "@drilling/contracts/inventory"
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
@@ -19,17 +20,26 @@ import { MovementForm } from "./movement-form"
 import { NewEntry } from "./new-entry"
 import { UnitPrices } from "./unit-prices"
 
-export function InventoryScreen({ day, dateControls }: { day: string; dateControls: ReactNode }) {
-  const [wellPage, setWellPage] = useState(1)
-  const [chosen, setChosen] = useState("")
+export function InventoryScreen({
+  day,
+  dateControls,
+  target,
+}: {
+  day: string
+  dateControls: ReactNode
+  target?: { projectId: string; wellId?: string; inventoryPage?: number }
+}) {
+  const { api, projectId } = useProject()
+  const [wellPage, setWellPage] = useState(target?.inventoryPage ?? 1)
+  const [chosen, setChosen] = useState(target?.inventoryPage ? (target.wellId ?? "") : "")
   const wells = useQuery({
-    queryKey: ["inventory-wells", wellPage],
-    queryFn: ({ signal }) => listWells(wellPage, signal),
+    queryKey: ["inventory-wells", projectId, wellPage],
+    queryFn: ({ signal }) => listWells(api, wellPage, signal),
     retry: false,
     gcTime: 0,
   })
   const context = wells.data
-  const well = context?.data.find((item) => item.id === chosen) ?? context?.data[0]
+  const well = chosen ? context?.data.find((item) => item.id === chosen) : context?.data[0]
   return (
     <section className="panel flex min-h-0 flex-col">
       <header className="flex min-h-13 shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
@@ -49,7 +59,7 @@ export function InventoryScreen({ day, dateControls }: { day: string; dateContro
           aria-label="Well"
           className="control max-w-full"
           value={well?.id ?? ""}
-          disabled={!well || wells.isError}
+          disabled={!context?.data.length || wells.isError}
           onChange={(event) => setChosen(event.target.value)}
         >
           {!well && (
@@ -67,7 +77,10 @@ export function InventoryScreen({ day, dateControls }: { day: string; dateContro
               className="control"
               aria-label="Previous wells"
               disabled={wellPage === 1}
-              onClick={() => setWellPage(wellPage - 1)}
+              onClick={() => {
+                setChosen("")
+                setWellPage(wellPage - 1)
+              }}
             >
               <ChevronLeft size={14} />
             </Button>
@@ -75,7 +88,10 @@ export function InventoryScreen({ day, dateControls }: { day: string; dateContro
               className="control"
               aria-label="Next wells"
               disabled={wellPage >= (context?.total_pages ?? 1)}
-              onClick={() => setWellPage(wellPage + 1)}
+              onClick={() => {
+                setChosen("")
+                setWellPage(wellPage + 1)
+              }}
             >
               <ChevronRight size={14} />
             </Button>
@@ -97,7 +113,11 @@ export function InventoryScreen({ day, dateControls }: { day: string; dateContro
               <Failure error={wells.error} retry={() => wells.refetch()} />
             ) : (
               <EmptyInventory
-                message="Add a well to this project before recording inventory."
+                message={
+                  chosen
+                    ? "The selected well is unavailable on this page. Select a well."
+                    : "Add a well to this project before recording inventory."
+                }
                 refresh={() => wells.refetch()}
               />
             )
@@ -142,6 +162,7 @@ function DailyInventory({
   wellName: string
   day: string
 }) {
+  const { api } = useProject()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [action, setAction] = useState<{ edit: InventoryEdit; mode: RowAction["mode"] } | null>(
@@ -149,7 +170,7 @@ function DailyInventory({
   )
   const mounted = useRef(false)
   const active = useRef<InventoryEdit | null>(null)
-  const release = useMutation({ mutationFn: cancelEdit })
+  const release = useMutation({ mutationFn: (value: InventoryEdit) => cancelEdit(api, value) })
   const { mutate: releaseLock } = release
   useEffect(() => {
     mounted.current = true
@@ -159,7 +180,7 @@ function DailyInventory({
     }
   }, [releaseLock])
   const acquire = useMutation({
-    mutationFn: ({ row }: RowAction) => beginEdit(row),
+    mutationFn: ({ row }: RowAction) => beginEdit(api, row),
     retry: false,
     onSuccess: (edit, { mode }) => {
       if (!mounted.current) return releaseLock(edit)
@@ -174,7 +195,7 @@ function DailyInventory({
   }
   const sheet = useQuery({
     queryKey: ["inventory", wellId, day, page, pageSize],
-    queryFn: ({ signal }) => listInventory(wellId, day, page, pageSize, signal),
+    queryFn: ({ signal }) => listInventory(api, wellId, day, page, pageSize, signal),
     retry: false,
     gcTime: 0,
   })
@@ -265,11 +286,12 @@ function EditDialog({
   mode: RowAction["mode"]
   onClose: (saved: boolean) => void
 }) {
+  const { api } = useProject()
   const client = useQueryClient()
   const { row } = edit
   const save = useMutation({
     mutationFn: ({ edit, changes }: { edit: InventoryEdit; changes: Movements | null }) =>
-      saveEdit(edit, changes),
+      saveEdit(api, edit, changes),
     retry: false,
     onSuccess: () => {
       onClose(true)

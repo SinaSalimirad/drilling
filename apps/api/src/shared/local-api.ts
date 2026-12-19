@@ -1,4 +1,6 @@
 import { errorResponse } from "@drilling/contracts/errors"
+import { db } from "@drilling/db"
+import { findProject } from "@drilling/db/projects"
 import { Elysia } from "elysia"
 import { z } from "zod"
 import { env } from "../config/env.config"
@@ -90,16 +92,17 @@ export function localApi() {
 export function localPreflight() {
   return localApi().options("/*", ({ set, status }) => {
     set.headers["access-control-allow-methods"] = "GET, POST, PATCH, DELETE"
-    set.headers["access-control-allow-headers"] = "Content-Type"
+    set.headers["access-control-allow-headers"] = "Content-Type, X-Project-Id"
     return status(204)
   })
 }
 
-const projectId = z.uuid().safeParse(Bun.env.INVENTORY_PROJECT_ID)
-
 export function localProjectApi() {
-  return localApi().derive(({ operator }) => {
-    if (!projectId.success) throw new ApiError("ACCESS_DENIED")
-    return { editor: { ...operator, project_id: projectId.data }, leaseSeconds: 300 }
+  return localApi().derive(async ({ operator, request }) => {
+    const projectId = z.uuid().safeParse(request.headers.get("x-project-id"))
+    if (!projectId.success) throw new ApiError("INVALID_INPUT")
+    const editor = { ...operator, project_id: projectId.data.toLowerCase() }
+    if (!(await findProject(db, editor))) throw new ApiError("RESOURCE_NOT_FOUND")
+    return { editor, leaseSeconds: 300 }
   })
 }

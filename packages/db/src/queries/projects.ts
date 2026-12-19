@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull } from "drizzle-orm"
-import type { Transaction } from "../client"
+import type { DB, Transaction } from "../client"
 import {
   mudPumps,
   productMetaData,
@@ -34,7 +34,7 @@ export async function insertProject(tx: Transaction, organizationId: string, nam
   return project
 }
 
-export async function findProject(tx: Transaction, scope: ProjectScope, lock = false) {
+export async function findProject(tx: DB | Transaction, scope: ProjectScope, lock = false) {
   const query = tx
     .select({ id: projects.id, name: projects.name })
     .from(projects)

@@ -1,52 +1,13 @@
 import type { Project, Well } from "@drilling/contracts/projects"
-import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
 import { useBlocker } from "@tanstack/react-router"
-import { Pencil, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { acquireSetup, projectError, releaseSetup } from "./api"
 import { SetupForm } from "./create-form"
-import { MigrationDialog, RigHistory } from "./rig-dialogs"
+import { MigrationDialog } from "./rig-dialogs"
 
 type Props = { project?: Project; row: Project | Well }
-export function SetupActions({ project, row }: Props) {
-  const [request, setRequest] = useState<{
-    row: Project | Well
-    remove: boolean
-    migration?: boolean
-  }>()
-  const [history, setHistory] = useState(false)
-  const label = project ? "well" : "project"
-  return (
-    <>
-      <Button
-        title={`Edit ${label}`}
-        aria-label={`Edit ${row.name}`}
-        onClick={() => setRequest({ row, remove: false })}
-      >
-        <Pencil size={14} />
-      </Button>
-      <Button
-        title={`Remove ${label}`}
-        aria-label={`Remove ${row.name}`}
-        onClick={() => setRequest({ row, remove: true })}
-      >
-        <Trash2 size={14} />
-      </Button>
-      {"project_id" in row && (
-        <>
-          <Button onClick={() => setRequest({ row, remove: false, migration: true })}>
-            Migration
-          </Button>
-          <Button onClick={() => setHistory(true)}>Rig history</Button>
-          {history && <RigHistory well={row} close={() => setHistory(false)} />}
-        </>
-      )}
-      {request && <EditSetup {...request} project={project} close={() => setRequest(undefined)} />}
-    </>
-  )
-}
-function EditSetup({
+export function EditSetup({
   project,
   row,
   remove,

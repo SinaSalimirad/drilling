@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import type { Snapshot } from "@drilling/contracts/pumps"
 import { useQuery } from "@tanstack/react-query"
 import { History, Pencil, Plus, RotateCcw } from "lucide-react"
@@ -14,6 +15,7 @@ export type EditorRequest = {
   version_id?: string
 }
 export function usePumps(enabled: boolean, day: string) {
+  const { api, projectId } = useProject()
   const [chosen, setChosen] = useState("")
   const [pumpId, setPump] = useState("")
   const [configId, setConfig] = useState("")
@@ -23,19 +25,18 @@ export function usePumps(enabled: boolean, day: string) {
     if (!enabled) open(undefined)
   }, [enabled])
   const list = useQuery({
-    queryKey: ["inventory-wells", "wellbore-catalog"],
-    queryFn: ({ signal }) => catalog(signal),
+    queryKey: ["inventory-wells", projectId, "wellbore-catalog"],
+    queryFn: ({ signal }) => catalog(api, signal),
     enabled,
     retry: false,
     refetchOnWindowFocus: false,
   })
   const well = list.data?.wells.find((w) => w.id === chosen) ?? list.data?.wells[0]
   const wellId = well?.id ?? ""
-  const projectId = list.data?.project.id
   const ready = enabled && !!wellId && !list.isError
   const query = useQuery({
     queryKey: ["pumps", projectId, wellId, day],
-    queryFn: ({ signal }) => summary(wellId, day, signal),
+    queryFn: ({ signal }) => summary(api, wellId, day, signal),
     enabled: ready,
     retry: false,
     refetchOnWindowFocus: false,
@@ -43,7 +44,7 @@ export function usePumps(enabled: boolean, day: string) {
   const target = { scope: "pumps", owner_id: wellId } as const
   const settings = useQuery({
     queryKey: settingsKey(target),
-    queryFn: ({ signal }) => fetchSettings(target, signal),
+    queryFn: ({ signal }) => fetchSettings(api, target, signal),
     enabled: ready,
     retry: false,
     refetchOnWindowFocus: false,

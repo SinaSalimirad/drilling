@@ -62,6 +62,8 @@ export function SetupForm({
       edit?.consumed()
       const key = project ? ["project-wells", project.id] : ["projects"]
       await client.invalidateQueries({ queryKey: key })
+      if (project && !edit)
+        await client.invalidateQueries({ queryKey: ["project-rigs", project.id] })
       if (project || edit) await client.invalidateQueries({ queryKey: ["inventory-wells"] })
       if (edit && !project) await client.invalidateQueries({ queryKey: ["project-products"] })
       onCreated(item.id)
@@ -89,18 +91,24 @@ export function SetupForm({
         void form.handleSubmit()
       }}
     >
-      {!edit && !creation && <h2 className="font-semibold">{project ? "Well Information" : "New project"}</h2>}
-      {project && !creation && <p className="break-words text-muted-foreground">Project · {project.name}</p>}
+      {!edit && !creation && (
+        <h2 className="font-semibold">{project ? "Well Information" : "New project"}</h2>
+      )}
+      {project && !creation && (
+        <p className="break-words text-muted-foreground">Project · {project.name}</p>
+      )}
       {edit?.remove ? (
         <p>
           Remove {edit.row.name}? Records with dependencies cannot be removed. History is preserved.
         </p>
       ) : (
-        <div className={creation ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
+        <div className={creation && project ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
           {creation && project && (
             <div className="grid gap-1 sm:col-span-2">
               <span className="font-medium">Project</span>
-              <div className="control flex items-center break-words bg-muted/40">{project.name}</div>
+              <div className="control flex items-center break-words bg-muted/40">
+                {project.name}
+              </div>
             </div>
           )}
           <form.Field
@@ -181,7 +189,7 @@ export function SetupForm({
           )}
         </div>
       )}
-      {creation && (
+      {creation && project && (
         <fieldset disabled={save.isPending} className="grid min-w-0 gap-4">
           <form.Field name="rig" validators={{ onChange: ({ value }) => rigErrors(value) }}>
             {(field) => (

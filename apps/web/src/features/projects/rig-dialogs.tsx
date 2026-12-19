@@ -188,7 +188,10 @@ function MigrationForm({
     onSettled: () => pending(false),
     onSuccess: async () => {
       consumed()
-      await client.invalidateQueries({ queryKey: ["rig-assignments", well.project_id] })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["rig-assignments", well.project_id] }),
+        client.invalidateQueries({ queryKey: ["project-rigs", well.project_id] }),
+      ])
       close()
     },
   })

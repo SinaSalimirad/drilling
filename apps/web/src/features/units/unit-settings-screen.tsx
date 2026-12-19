@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import type { UnitParams } from "@drilling/contracts/units"
 import { Button } from "@drilling/ui/components/button"
 import { useQuery } from "@tanstack/react-query"
@@ -10,9 +11,10 @@ import { SettingsForm } from "./settings-form"
 
 type Guard = RefObject<(() => boolean) | null>
 export default function UnitSettings({ canLeave }: { canLeave: Guard }) {
+  const { api, projectId } = useProject()
   const list = useQuery({
-    queryKey: ["inventory-wells", "wellbore-catalog"],
-    queryFn: ({ signal }) => catalog(signal),
+    queryKey: ["inventory-wells", projectId, "wellbore-catalog"],
+    queryFn: ({ signal }) => catalog(api, signal),
     retry: false,
     refetchOnWindowFocus: false,
   })
@@ -87,9 +89,10 @@ export default function UnitSettings({ canLeave }: { canLeave: Guard }) {
 }
 
 function ScopePanel({ target, canLeave }: { target: UnitParams; canLeave: Guard }) {
+  const { api } = useProject()
   const query = useQuery({
     queryKey: settingsKey(target),
-    queryFn: ({ signal }) => getSettings(target, signal),
+    queryFn: ({ signal }) => getSettings(api, target, signal),
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import { errorResponse } from "@drilling/contracts/errors"
 import { type Change, type Confirmation, pumpInput, type Snapshot } from "@drilling/contracts/pumps"
 import { Button } from "@drilling/ui/components/button"
@@ -38,10 +39,11 @@ function describe(row: Snapshot) {
 }
 
 function History({ w, row }: { w: PumpWorkspace; row: Snapshot }) {
+  const { api } = useProject()
   const [page, setPage] = useState(1)
   const query = useQuery({
     queryKey: ["pumps", w.list.data?.project.id, row.well_id, row.entity, row.id, page],
-    queryFn: ({ signal }) => versions(row, page, signal),
+    queryFn: ({ signal }) => versions(api, row, page, signal),
     retry: false,
   })
   return (
@@ -155,6 +157,7 @@ function payload(entity: Snapshot["entity"], d: Draft, pump_id: string, operatio
 }
 
 function Editor({ w, request, preferences, canLeave }: Props) {
+  const { api } = useProject()
   const { row, entity, mode, version_id } = request
   const { wellId, day } = w
   const source =
@@ -167,11 +170,11 @@ function Editor({ w, request, preferences, canLeave }: Props) {
   const consumed = useRef(false)
   const [feedback, setFeedback] = useState("")
   const review = useMutation({
-    mutationFn: (change: Change) => preview(wellId, change),
+    mutationFn: (change: Change) => preview(api, wellId, change),
     retry: false,
   })
   const save = useMutation({
-    mutationFn: (confirmation: Confirmation) => apply(wellId, confirmation),
+    mutationFn: (confirmation: Confirmation) => apply(api, wellId, confirmation),
     retry: false,
     onSuccess: async (saved) => {
       consumed.current = true
@@ -221,10 +224,10 @@ function Editor({ w, request, preferences, canLeave }: Props) {
     let active = true,
       id = ""
     const drop = (key: string) =>
-      release(row, key).catch(() => console.warn("Pump lock release unverified"))
+      release(api, row, key).catch(() => console.warn("Pump lock release unverified"))
     // A cancelled mount must not compete with the next editor for the same lease.
     const start = setTimeout(() => {
-      void acquire(row)
+      void acquire(api, row)
         .then((key) => {
           if (!active) return drop(key)
           id = key
@@ -236,7 +239,7 @@ function Editor({ w, request, preferences, canLeave }: Props) {
     }, 0)
     const timer = setInterval(() => {
       if (id && !consumed.current)
-        void acquire(row, id).catch((error) => {
+        void acquire(api, row, id).catch((error) => {
           if (active) setLost(message(error))
         })
     }, 120000)
@@ -246,7 +249,7 @@ function Editor({ w, request, preferences, canLeave }: Props) {
       clearInterval(timer)
       if (id && !consumed.current) drop(id)
     }
-  }, [row])
+  }, [api, row])
   useEffect(() => {
     canLeave.current = () => !pending && (!dirty || window.confirm("Discard unsaved pump changes?"))
     return () => {

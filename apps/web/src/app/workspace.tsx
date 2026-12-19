@@ -13,12 +13,14 @@ export function Workspace({
   pumps,
   canLeave,
   selection,
+  openGeometry,
   view,
   show,
 }: {
   pumps: PumpWorkspace
   canLeave: React.RefObject<(() => boolean) | null>
   selection: Selection
+  openGeometry: (wellId: string, boreId?: string) => void
   view: View
   show: (view: View) => void
 }) {
@@ -46,9 +48,21 @@ export function Workspace({
   }
   if (view === "Project" || view === "Well") {
     return (
-      <main id="workspace" className="min-w-0 flex-1 overflow-auto p-4 @container lg:p-6">
+      <main
+        id="workspace"
+        className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden @container"
+      >
         <Suspense fallback={<p role="status">Loading project data…</p>}>
-          <Projects view={view} show={show} />
+          <Projects
+            view={view}
+            selection={selection}
+            dateControls={<DateControls selection={selection} />}
+            openGeometry={openGeometry}
+            show={(next, wellId) => {
+              if (next === "Mud Pumps" && wellId) pumps.setChosen(wellId)
+              show(next)
+            }}
+          />
         </Suspense>
       </main>
     )
@@ -60,7 +74,11 @@ export function Workspace({
         className="flex min-w-0 flex-1 flex-col overflow-auto p-4 @container lg:p-6"
       >
         <Suspense fallback={<p role="status">Loading inventory…</p>}>
-          <Inventory day={day} dateControls={<DateControls selection={selection} />} />
+          <Inventory
+            target={selection.target}
+            day={day}
+            dateControls={<DateControls selection={selection} />}
+          />
         </Suspense>
       </main>
     )

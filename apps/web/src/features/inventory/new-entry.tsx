@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import type { CarriedRow, CreateInventory } from "@drilling/contracts/inventory"
 import { Button } from "@drilling/ui/components/button"
 import { Dialog } from "@drilling/ui/components/dialog"
@@ -54,13 +55,14 @@ function EntryDialog({
   day: string
   onClose: () => void
 }) {
+  const { api, projectId } = useProject()
   const client = useQueryClient()
   const products = useInfiniteQuery({
-    queryKey: ["project-products", "inventory-options"],
+    queryKey: ["project-products", projectId, "inventory-options"],
     enabled: !carried,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
-      listProducts(
+      listProducts(api, 
         { page: String(pageParam), page_size: "100", sort_by: "name", sort_order: "asc" },
         signal,
       ),
@@ -71,13 +73,13 @@ function EntryDialog({
   const sections = useInfiniteQuery({
     queryKey: ["inventory-sections", well.id],
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => listSections(well.id, pageParam, signal),
+    queryFn: ({ pageParam, signal }) => listSections(api, well.id, pageParam, signal),
     getNextPageParam: nextPage,
     retry: false,
     gcTime: 0,
   })
   const save = useMutation({
-    mutationFn: (input: CreateInventory) => createEntry(well.id, input),
+    mutationFn: (input: CreateInventory) => createEntry(api, well.id, input),
     retry: false,
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ["inventory", well.id] })

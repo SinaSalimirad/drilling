@@ -1,3 +1,4 @@
+import { useProject } from "../../lib/project-context"
 import {
   type CarriedRow,
   type CreateInventory,
@@ -55,6 +56,7 @@ export function MovementForm({
   pending,
   error,
 }: FormProps) {
+  const { api } = useProject()
   const id = useId()
   const form = useForm({
     defaultValues: {
@@ -92,7 +94,7 @@ export function MovementForm({
     enabled: checkProduct,
     queryFn: async ({ signal }) => {
       if (!create) return null
-      const sheet = await listInventory(create.wellId, create.day, 1, 1, signal, productId)
+      const sheet = await listInventory(api, create.wellId, create.day, 1, 1, signal, productId)
       return sheet.data[0] ?? null
     },
     retry: false,
