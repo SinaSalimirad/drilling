@@ -10,6 +10,7 @@
     ".": "./src/client.ts",
     "./projects": "./src/queries/projects.ts",
     "./inventory": "./src/queries/inventory.ts",
+    "./geometry": "./src/queries/geometry.ts",
     "./wellbore": "./src/queries/wellbore.ts"
   },
   "scripts": {

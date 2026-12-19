@@ -134,8 +134,13 @@ export function commandGroups(state: {
   const properties = view("Mud properties", FlaskConical)
   const trends = view("Trends", ChartNoAxesCombined)
   const schematic = view("Well schematic", Layers)
-  const details = dialog("Well details", ClipboardList)
-  const open = dialog("Open project", FolderOpen)
+  const operational = isDataView(state.view)
+  const details = operational
+    ? { label: "Well details", icon: ClipboardList, run: () => state.show("Well") }
+    : dialog("Well details", ClipboardList)
+  const open = operational
+    ? { label: "Open project", icon: FolderOpen, run: () => state.show("Project") }
+    : dialog("Open project", FolderOpen)
   const print: Command = {
     label: "Print",
     icon: Printer,
@@ -266,17 +271,19 @@ function geometryGroups(w: WellboreWorkspace): Group[] {
         {
           label: "New wellbore",
           icon: FilePlus2,
-          disabled: w.bore
-            ? "Root already exists"
-            : !w.well || !w.ready
-              ? "Select a well"
-              : undefined,
+          disabled: w.asOf
+            ? "Historical geometry"
+            : w.bore
+              ? "Root already exists"
+              : !w.well || !w.ready
+                ? "Select a well"
+                : undefined,
           run: () => w.edit("New wellbore"),
         },
         {
           label: "New sidetrack",
           icon: GitBranch,
-          disabled: missing,
+          disabled: w.asOf ? "Historical geometry" : missing,
           run: () => w.edit("New sidetrack"),
         },
       ],
@@ -284,7 +291,12 @@ function geometryGroups(w: WellboreWorkspace): Group[] {
     {
       label: "Geometry",
       commands: [
-        { label: "Add section", icon: Plus, disabled: missing, run: () => w.edit("Add section") },
+        {
+          label: "Add section",
+          icon: Plus,
+          disabled: w.canWrite ? missing : "Current geometry required",
+          run: () => w.edit("Add section"),
+        },
         {
           label: "Edit section",
           icon: Pencil,
@@ -295,13 +307,13 @@ function geometryGroups(w: WellboreWorkspace): Group[] {
         {
           label: "Rename",
           icon: Pencil,
-          disabled: w.saved && w.ready ? undefined : "Select a saved wellbore",
+          disabled: !w.asOf && w.saved && w.ready ? undefined : "Select a saved wellbore",
           run: () => w.edit("Rename wellbore"),
         },
         {
           label: "History",
           icon: History,
-          disabled: w.saved && w.ready ? undefined : "Select a saved wellbore",
+          disabled: !w.asOf && w.saved && w.ready ? undefined : "Select a saved wellbore",
           run: () => w.edit("Wellbore history"),
         },
       ],

@@ -1,3 +1,4 @@
+import { diameterLabel } from "@drilling/contracts/geometry"
 import { Button } from "@drilling/ui/components/button"
 import {
   Table,
@@ -60,12 +61,12 @@ export function GeometryTable({ w }: { w: Workspace }) {
             {bore?.name ?? "Wellbore"} <span className="text-muted-foreground">/ Geometry</span>
           </h1>
           <p className="text-xs text-muted-foreground">
-            Actual &amp; planned comparison {!w.demo && "· Local draft"}
+            Actual &amp; planned comparison {w.demo && "· Sample"}
           </p>
         </div>
         <Button
           className="ml-auto bg-primary px-3 text-primary-foreground hover:bg-primary/90"
-          disabled={!bore}
+          disabled={!bore || !w.canWrite}
           onClick={() => w.edit("Add section")}
         >
           <Plus size={15} />
@@ -93,6 +94,33 @@ export function GeometryTable({ w }: { w: Workspace }) {
           Inherited <b className="text-foreground">{effective.length - own.length}</b>
         </span>
       </div>
+      {w.live && w.path.length > 1 && (
+        <details className="max-h-32 overflow-auto border-b p-2 text-xs">
+          <summary>
+            Incomplete path · Ancestor applicability unresolved ({w.live.unresolved.length})
+          </summary>
+          {w.live.unresolved.map((r) => (
+            <p key={r.id}>
+              {w.path.find((b) => b.id === r.wellbore_id)?.name} · {r.layer} {r.name} {r.kind} v
+              {r.version} · {diameterLabel(r.kind)} {w.units.dia(r.diameter_in)} {w.units.diameter}{" "}
+              {r.inside_diameter_in &&
+                ` · ID ${w.units.dia(r.inside_diameter_in)} ${w.units.diameter}`}{" "}
+              · {w.units.md(r.top_md_ft)}–{w.units.md(r.bottom_md_ft)} {w.units.depth}
+            </p>
+          ))}
+        </details>
+      )}
+      {w.canWrite && !!w.live?.deleted.length && (
+        <details className="max-h-32 overflow-auto border-b p-2 text-xs">
+          <summary>Deleted geometry ({w.live.deleted.length})</summary>
+          {w.live.deleted.map((row) => (
+            <Button key={row.id} onClick={() => w.showHistory(row)}>
+              {row.layer} {row.name} {row.kind} · {w.units.md(row.top_md_ft)}–
+              {w.units.md(row.bottom_md_ft)} {w.units.depth} · History
+            </Button>
+          ))}
+        </details>
+      )}
       <Table
         containerClassName="flex-1 overflow-auto"
         className="text-xs [&_td]:p-0 [&_th]:h-7 [&_th]:px-1 [&_th]:text-center"
@@ -182,7 +210,12 @@ export function GeometryTable({ w }: { w: Workspace }) {
                             w.pick(first)
                           }}
                         >
-                          {first.kind}
+                          {first.source?.name && (
+                            <span className="max-w-24 truncate" title={first.source.name}>
+                              {first.source.name}
+                            </span>
+                          )}{" "}
+                          {first.kind} {first.source && `· v${first.source.version}`}
                         </Button>
                       </TableCell>
                       {cells(actual)}
@@ -200,10 +233,7 @@ export function GeometryTable({ w }: { w: Workspace }) {
               {!hidden && !inherited && !rows.length && (
                 <TableRow>
                   <TableCell colSpan={8}>
-                    <p className="p-5 text-muted-foreground">
-                      No sections yet. Add actual or planned geometry.{" "}
-                      {!w.demo && "Sections are cleared on reload."}
-                    </p>
+                    <p className="p-5 text-muted-foreground">No sections recorded.</p>
                   </TableCell>
                 </TableRow>
               )}
@@ -216,14 +246,24 @@ export function GeometryTable({ w }: { w: Workspace }) {
           <div className="flex flex-wrap items-center gap-2">
             <div className="mr-auto">
               <strong>
-                {selected.layer} · {w.units.dia(selected.diameter)} {w.units.diameter}{" "}
-                {selected.kind}
+                {selected.layer} · {diameterLabel(selected.kind)} {w.units.dia(selected.diameter)}{" "}
+                {w.units.diameter} {selected.kind}{" "}
+                {selected.source?.inside_diameter_in &&
+                  ` · ID ${w.units.dia(selected.source.inside_diameter_in)} ${w.units.diameter}`}
               </strong>
               <p className="mt-1 text-muted-foreground">
                 {source.name} · MD {w.units.md(selected.top)} – {w.units.md(selected.bottom)}{" "}
                 {w.units.depth}
               </p>
             </div>
+            {w.editable && selected.source && (
+              <Button
+                className="control"
+                onClick={() => selected.source && w.showHistory(selected.source)}
+              >
+                History
+              </Button>
+            )}
             {w.editable ? (
               <>
                 <Button className="control" onClick={() => w.edit("Edit section")}>
@@ -236,16 +276,20 @@ export function GeometryTable({ w }: { w: Workspace }) {
                 </Button>
               </>
             ) : (
-              <Button className="control" onClick={() => w.choose(source.id, selected)}>
-                Open source <ArrowUpRight size={14} />
-              </Button>
+              !w.asOf && (
+                <Button className="control" onClick={() => w.choose(source.id, selected)}>
+                  Open source <ArrowUpRight size={14} />
+                </Button>
+              )
             )}
           </div>
         ) : (
           <p>Select a section to inspect its geometry.</p>
         )}
         <p className="mt-2 text-muted-foreground">
-          Δ MD = actual − planned bottom MD · Only linked sample pairs show variance.
+          {w.demo
+            ? "Δ MD = actual − planned bottom MD · Only linked sample pairs show variance."
+            : "Ø = hole diameter, tubular OD or restriction opening · No inferred pairing."}
         </p>
       </div>
     </section>

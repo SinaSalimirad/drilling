@@ -8,6 +8,7 @@ export const errorCode = z.enum([
   "DUPLICATE_RECORD",
   "VERSION_CONFLICT",
   "CASCADE_PREVIEW_STALE",
+  "SETUP_IN_USE",
   "PUMP_IN_USE",
   "PRODUCT_IN_USE",
   "PRODUCT_DETAILS_LOCKED",

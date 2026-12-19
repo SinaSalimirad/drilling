@@ -1,14 +1,15 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, isNull } from "drizzle-orm"
 import type { Transaction } from "../client"
+import { mudPumps, productMetaData, rigs, sections, unitPreferences, wellbores } from "../schemas"
 import { projects } from "../schemas/project.schema"
 import { wells } from "../schemas/well.schema"
 import type { Page, ProjectScope } from "../types/scope.type"
 
 export async function listProjects(tx: Transaction, organizationId: string, page: Page) {
-  const filter = eq(projects.organization_id, organizationId)
+  const filter = and(eq(projects.organization_id, organizationId), isNull(projects.deleted_at))
   const total = await tx.$count(projects, filter)
   const data = await tx
-    .select({ id: projects.id, name: projects.name })
+    .select({ id: projects.id, name: projects.name, version: projects.version })
     .from(projects)
     .where(filter)
     .orderBy(desc(projects.created_at), projects.id)
@@ -30,18 +31,23 @@ export async function findProject(tx: Transaction, scope: ProjectScope, lock = f
     .select({ id: projects.id, name: projects.name })
     .from(projects)
     .where(
-      and(eq(projects.id, scope.project_id), eq(projects.organization_id, scope.organization_id)),
+      and(
+        isNull(projects.deleted_at),
+        eq(projects.id, scope.project_id),
+        eq(projects.organization_id, scope.organization_id),
+      ),
     )
   const [project] = await (lock ? query.for("share") : query)
   return project
 }
 
 export async function listWells(tx: Transaction, scope: ProjectScope, page: Page) {
-  const filter = eq(wells.project_id, scope.project_id)
+  const filter = and(eq(wells.project_id, scope.project_id), isNull(wells.deleted_at))
   const total = await tx.$count(wells, filter)
   const data = await tx
     .select({
       id: wells.id,
+      version: wells.version,
       project_id: wells.project_id,
       name: wells.name,
       type: wells.type,
@@ -84,6 +90,8 @@ export async function findWell(
     .innerJoin(projects, eq(wells.project_id, projects.id))
     .where(
       and(
+        isNull(wells.deleted_at),
+        isNull(projects.deleted_at),
         eq(wells.id, wellId),
         eq(projects.id, scope.project_id),
         eq(projects.organization_id, scope.organization_id),
@@ -92,4 +100,69 @@ export async function findWell(
   // Writers acquire this row first. Under READ COMMITTED later statements see prior commits.
   const [well] = await (write ? query.for("update", { of: wells }) : query)
   return well
+}
+
+// Lock the project first so setup changes serialize with preference and child creation.
+export async function setupRecord(tx: Transaction, scope: ProjectScope, wellId?: string) {
+  const [project] = await tx
+    .select()
+    .from(projects)
+    .where(
+      and(
+        eq(projects.organization_id, scope.organization_id),
+        eq(projects.id, scope.project_id),
+        isNull(projects.deleted_at),
+      ),
+    )
+    .for("update")
+  if (!project || !wellId) return project
+  const [well] = await tx
+    .select()
+    .from(wells)
+    .where(and(eq(wells.project_id, project.id), eq(wells.id, wellId), isNull(wells.deleted_at)))
+    .for("update")
+  return well
+}
+export async function projectInUse(tx: Transaction, id: string) {
+  return Boolean(
+    (await tx.$count(wells, eq(wells.project_id, id))) ||
+      (await tx.$count(rigs, eq(rigs.project_id, id))) ||
+      (await tx.$count(productMetaData, eq(productMetaData.project_id, id))) ||
+      (await tx.$count(unitPreferences, eq(unitPreferences.project_id, id))),
+  )
+}
+export async function wellInUse(tx: Transaction, id: string) {
+  return Boolean(
+    (await tx.$count(sections, eq(sections.well_id, id))) ||
+      (await tx.$count(wellbores, eq(wellbores.well_id, id))) ||
+      (await tx.$count(mudPumps, eq(mudPumps.well_id, id))) ||
+      (await tx.$count(unitPreferences, eq(unitPreferences.well_id, id))),
+  )
+}
+type Removal = { deleted_at: Date; deleted_by: string }
+export async function changeProject(
+  tx: Transaction,
+  row: typeof projects.$inferSelect,
+  values: { name: string } | Removal,
+) {
+  const [saved] = await tx
+    .update(projects)
+    .set({ ...values, version: row.version + 1 })
+    .where(
+      and(eq(projects.id, row.id), eq(projects.version, row.version), isNull(projects.deleted_at)),
+    )
+    .returning()
+  return saved
+}
+export async function changeWell(
+  tx: Transaction,
+  row: typeof wells.$inferSelect,
+  values: Pick<typeof wells.$inferSelect, "name" | "type" | "designation"> | Removal,
+) {
+  const [saved] = await tx
+    .update(wells)
+    .set({ ...values, version: row.version + 1 })
+    .where(and(eq(wells.id, row.id), eq(wells.version, row.version), isNull(wells.deleted_at)))
+    .returning()
+  return saved
 }

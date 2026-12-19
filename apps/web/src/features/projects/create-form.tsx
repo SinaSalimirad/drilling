@@ -1,14 +1,27 @@
-import { createProjectSchema, createWellSchema, type Project } from "@drilling/contracts/projects"
+import {
+  createProjectSchema,
+  createWellSchema,
+  type Project,
+  type Well,
+} from "@drilling/contracts/projects"
 import { Button } from "@drilling/ui/components/button"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
-import { createProject, createWell, projectError } from "./api"
+import { createProject, createWell, projectError, saveSetup } from "./api"
 
-export function CreateForm({
+export function SetupForm({
+  edit,
   project,
   onCreated,
 }: {
+  edit?: {
+    row: Project | Well
+    lock: string
+    remove: boolean
+    consumed: () => void
+    pending: (value: boolean) => void
+  }
   project?: Project
   onCreated: (id: string) => void
 }) {
@@ -16,6 +29,7 @@ export function CreateForm({
   const label = project ? "well" : "project"
   const save = useMutation({
     mutationFn: async (draft: { name: string; type: string; designation: string }) => {
+      if (edit) return saveSetup(edit.row, edit.lock, edit.remove ? undefined : draft)
       if (!project) return createProject(createProjectSchema.parse({ name: draft.name }))
       return createWell(
         project.id,
@@ -23,15 +37,24 @@ export function CreateForm({
       )
     },
     retry: false,
+    onMutate: () => edit?.pending(true),
+    onSettled: () => edit?.pending(false),
     onSuccess: async (item) => {
+      edit?.consumed()
       const key = project ? ["project-wells", project.id] : ["projects"]
       await client.invalidateQueries({ queryKey: key })
-      if (project) await client.invalidateQueries({ queryKey: ["inventory-wells"] })
+      if (project || edit) await client.invalidateQueries({ queryKey: ["inventory-wells"] })
+      if (edit && !project) await client.invalidateQueries({ queryKey: ["project-products"] })
       onCreated(item.id)
     },
   })
+  const well = edit && "project_id" in edit.row ? edit.row : undefined
   const form = useForm({
-    defaultValues: { name: "", type: "", designation: "" },
+    defaultValues: {
+      name: edit?.row.name ?? "",
+      type: String(well?.type ?? ""),
+      designation: String(well?.designation ?? ""),
+    },
     onSubmit: ({ value, formApi }) => {
       if (save.isPending) return
       save.mutate(value, { onSuccess: () => formApi.reset() })
@@ -45,81 +68,89 @@ export function CreateForm({
         void form.handleSubmit()
       }}
     >
-      <h2 className="font-semibold">New {label}</h2>
+      {!edit && <h2 className="font-semibold">New {label}</h2>}
       {project && <p className="break-words text-muted-foreground">Project · {project.name}</p>}
-      <form.Field
-        name="name"
-        validators={{
-          onChange: ({ value }) =>
-            createProjectSchema.shape.name.safeParse(value).success
-              ? undefined
-              : "Enter a name of 1–128 characters.",
-        }}
-      >
-        {(field) => (
-          <label className="grid gap-1">
-            {project ? "Well" : "Project"} name
-            <input
-              className="control w-full"
-              required
-              maxLength={128}
-              disabled={save.isPending}
-              value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              aria-invalid={!field.state.meta.isValid}
-            />
-            {field.state.meta.errors[0] && (
-              <span role="alert" className="text-xs text-destructive">
-                {field.state.meta.errors[0]}
-              </span>
-            )}
-          </label>
-        )}
-      </form.Field>
-      {project && (
+      {edit?.remove ? (
+        <p>
+          Remove {edit.row.name}? Records with dependencies cannot be removed. History is preserved.
+        </p>
+      ) : (
         <>
-          <form.Field name="type">
+          <form.Field
+            name="name"
+            validators={{
+              onChange: ({ value }) =>
+                createProjectSchema.shape.name.safeParse(value).success
+                  ? undefined
+                  : "Enter a name of 1–128 characters.",
+            }}
+          >
             {(field) => (
               <label className="grid gap-1">
-                Well type
-                <select
+                {project ? "Well" : "Project"} name
+                <input
                   className="control w-full"
                   required
+                  maxLength={128}
                   disabled={save.isPending}
                   value={field.state.value}
                   onChange={(event) => field.handleChange(event.target.value)}
-                >
-                  <option value="">Select type</option>
-                  {createWellSchema.shape.type.options.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
+                  onBlur={field.handleBlur}
+                  aria-invalid={!field.state.meta.isValid}
+                />
+                {field.state.meta.errors[0] && (
+                  <span role="alert" className="text-xs text-destructive">
+                    {field.state.meta.errors[0]}
+                  </span>
+                )}
               </label>
             )}
           </form.Field>
-          <form.Field name="designation">
-            {(field) => (
-              <label className="grid gap-1">
-                Designation (optional)
-                <select
-                  className="control w-full"
-                  disabled={save.isPending}
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                >
-                  <option value="">Unspecified</option>
-                  {createWellSchema.shape.designation.unwrap().options.map((item) => (
-                    <option key={item} value={item}>
-                      {item.replaceAll("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </form.Field>
+          {project && (
+            <>
+              <form.Field name="type">
+                {(field) => (
+                  <label className="grid gap-1">
+                    Well type
+                    <select
+                      className="control w-full"
+                      required
+                      disabled={save.isPending}
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value)}
+                    >
+                      <option value="">Select type</option>
+                      {createWellSchema.shape.type.options.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </form.Field>
+              <form.Field name="designation">
+                {(field) => (
+                  <label className="grid gap-1">
+                    Designation (optional)
+                    <select
+                      className="control w-full"
+                      disabled={save.isPending}
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value)}
+                    >
+                      <option value="">Unspecified</option>
+                      {createWellSchema.shape.designation.unwrap().options.map((item) => (
+                        <option key={item} value={item}>
+                          {item.replaceAll("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </form.Field>
+            </>
+          )}
         </>
       )}
       {save.isError && (
@@ -127,7 +158,7 @@ export function CreateForm({
           {projectError(save.error)}
         </p>
       )}
-      {save.isSuccess && (
+      {!edit && save.isSuccess && "name" in save.data && (
         <p role="status" className="break-words text-muted-foreground">
           Created {save.data.name}.
         </p>
@@ -137,8 +168,14 @@ export function CreateForm({
         className="bg-primary px-3 text-primary-foreground hover:bg-primary/90"
         disabled={save.isPending}
       >
-        <Plus size={16} />
-        {save.isPending ? "Saving…" : `Create ${label}`}
+        {!edit && <Plus size={16} />}
+        {save.isPending
+          ? "Saving…"
+          : edit?.remove
+            ? "Confirm removal"
+            : edit
+              ? "Save changes"
+              : `Create ${label}`}
       </Button>
     </form>
   )

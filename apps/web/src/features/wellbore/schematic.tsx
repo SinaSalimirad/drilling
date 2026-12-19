@@ -77,7 +77,13 @@ function Topology({ w }: { w: Workspace }) {
 
 function Profile({ w }: { w: Workspace }) {
   const records = w.effective
-  const max = Math.max(1, ...records.map((s) => s.bottom), ...w.path.map((b) => b.kickoff ?? 0))
+  const max = Math.max(...records.map((s) => s.bottom), ...w.path.map((b) => b.kickoff ?? 0))
+  if (!max)
+    return (
+      <text x={180} y={200} textAnchor="middle" fontSize={13}>
+        No measured intervals
+      </text>
+    )
   const y = (md: number) => 34 + (md / max) * 372
   const widths = [...new Set(records.map((s) => s.diameter))].sort((a, b) => a - b)
   const radius = (s: Section) =>
@@ -136,7 +142,7 @@ function Profile({ w }: { w: Workspace }) {
             <title>{label}</title>
             {[-1, 1].map((side) => {
               const x = 154 + side * r
-              const hole = s.kind === "Open hole"
+              const hole = s.kind === "Open hole" || s.kind === "Hole section"
               const line = hole
                 ? Array.from(
                     { length: 21 },
@@ -153,7 +159,7 @@ function Profile({ w }: { w: Workspace }) {
                     strokeWidth={planned ? 2 : hole ? 2.5 : 4}
                     strokeDasharray={planned ? "6 4" : undefined}
                   />
-                  {!planned && !hole && s.kind !== "Tubing" && (
+                  {!planned && (s.kind === "Liner" || s.kind === "Casing") && (
                     <path d={`M${x} ${bottom}h${side * 8}l${-side * 8} -10Z`} />
                   )}
                   {w.selected === s && (
@@ -346,7 +352,7 @@ export function Schematic({ w }: { w: Workspace }) {
             ? "Both layers hidden"
             : !w.effective.length
               ? "No geometry defined"
-              : "K · Kickoff   /   Widths exaggerated · Drag to pan"}
+              : "MD only · No trajectory · Widths exaggerated"}
       </p>
     </aside>
   )

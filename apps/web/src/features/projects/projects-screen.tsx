@@ -12,7 +12,8 @@ import { useQuery } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Folder, RefreshCw, TowerControl } from "lucide-react"
 import { useState } from "react"
 import { listProjects, listWells, projectError } from "./api"
-import { CreateForm } from "./create-form"
+import { SetupForm } from "./create-form"
+import { SetupActions } from "./setup-actions"
 
 type View = "Project" | "Well"
 
@@ -125,7 +126,7 @@ export function ProjectsScreen({ view, show }: { view: View; show: (view: View) 
         )
       ) : (
         <div className="grid items-start gap-4 @3xl:grid-cols-[18rem_minmax(0,1fr)]">
-          <CreateForm
+          <SetupForm
             onCreated={(id) => {
               setPage(1)
               setSelected(id)
@@ -149,6 +150,7 @@ export function ProjectsScreen({ view, show }: { view: View; show: (view: View) 
                       {item.id}
                     </p>
                   </div>
+                  <SetupActions row={item} />
                   <Button
                     className="control"
                     onClick={() => {
@@ -178,7 +180,7 @@ function Wells({ project }: { project: Project }) {
   })
   return (
     <div className="grid items-start gap-4 @3xl:grid-cols-[18rem_minmax(0,1fr)]">
-      <CreateForm project={project} onCreated={() => setPage(1)} />
+      <SetupForm project={project} onCreated={() => setPage(1)} />
       <div className="panel">
         <div className="panel-heading justify-between border-b">
           <h2>Wells {wells.data && `(${wells.data.total_items})`}</h2>
@@ -199,6 +201,7 @@ function Wells({ project }: { project: Project }) {
                 <TableHead>Well</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Designation</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -207,6 +210,9 @@ function Wells({ project }: { project: Project }) {
                   <TableCell className="font-medium">{well.name}</TableCell>
                   <TableCell>{well.type}</TableCell>
                   <TableCell>{well.designation?.replaceAll("_", " ") ?? "—"}</TableCell>
+                  <TableCell>
+                    <SetupActions row={well} project={project} />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

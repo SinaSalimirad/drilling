@@ -1,3 +1,4 @@
+import type { GeometryRecord } from "@drilling/contracts/geometry"
 export type Bore = {
   id: string
   name: string
@@ -10,7 +11,8 @@ export const kinds = ["Casing", "Liner", "Open hole", "Tubing"] as const
 export type Section = {
   id: string
   owner: string
-  kind: (typeof kinds)[number]
+  kind: GeometryRecord["kind"]
+  source?: GeometryRecord
   layer: "Actual" | "Planned"
   diameter: number
   top: number
@@ -187,4 +189,17 @@ export function lineage(bores: Bore[], bore?: Bore) {
     bore = bores.find((b) => b.id === parent)
   }
   return path
+}
+
+export function section(source: GeometryRecord): Section {
+  return {
+    source,
+    id: source.id,
+    owner: source.wellbore_id,
+    layer: source.layer,
+    kind: source.kind,
+    diameter: source.diameter_in,
+    top: source.top_md_ft,
+    bottom: source.bottom_md_ft,
+  }
 }

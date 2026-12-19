@@ -1,6 +1,6 @@
 # Wellbore backend
 
-## Phase 1 scope
+## Identity and workspace
 
 Wellbores own path identity, parentage, continuous kickoff MD, name and operational status.
 A well belongs to a project within an organization. All routes resolve the well through that chain
@@ -13,8 +13,7 @@ to the selected bore. Both require an explicit initial status.
 is open. **History → View tree** reads the hierarchy at the exact recorded timestamp.
 **Restore** requires confirmation and obtains a lease before restoring the selected name.
 Refresh after a conflict. The **South Field · Sample** option uses separate in-memory data.
-Section edits for all wells are local drafts cleared on reload. No geometry is submitted to
-Inventory or to the wellbore API.
+For a live well, select a bore and use **Add section → Review impact → Save**. Select a row or drawing to edit, remove or inspect history. **Deleted geometry** provides access to earlier versions. A failed request shows an error. Only the sample workspace and unsaved form inputs are transient.
 
 | Decision | Approved direction and implementation boundary |
 | --- | --- |
@@ -23,14 +22,14 @@ Inventory or to the wellbore API.
 | WB-003 | A sidetrack references its parent and a measured depth along that path. No section or survey ID is required. |
 | WB-004 | Record continuous MD from the well reference, qualified by path. After [migration 0004](UNITS.md), original MD supports ft and m. Canonical MD stays in feet. No local depth column, datum, TVD or TVDSS inference. |
 | WB-005 | Require one of `planned`, `drilling`, `suspended`, `completed`, `abandoned` at creation. Status is independent of permission, parent status and deletion. Changes await approved transitions. |
-| WB-006 | Future effective geometry will resolve applicable ancestor components by reference, preserving source and version identity. No inheritance is inferred from kickoff alone. |
-| WB-007 | Future Actual and Planned sets remain independent. Explicit links may support comparison. Storage, cardinality and matching rules are deferred. Unmatched records must remain identifiable. |
-| WB-008 | Physical hole sections will belong to wellbores. Existing Inventory `sections` belong to wells and retain their names, IDs and foreign keys. Mapping and interval rules remain open. |
-| WB-009 | Future component ownership covers holes, casing, liners, tubing, open hole and restrictions. Dimensions, overlap and flow-path validation require engineering review. |
+| WB-006 | Ancestor records retain source IDs and versions. Their applicability is unresolved by owner decision. No inheritance is inferred from kickoff alone. |
+| WB-007 | Actual and Planned records have independent identities and histories. Pairing is deferred. Unmatched records must remain identifiable. |
+| WB-008 | Physical hole sections belong to wellbores. Existing Inventory `sections` belong to wells and retain their names, IDs and foreign keys. No Inventory mapping exists. |
+| WB-009 | The six component kinds use the owner-approved dimensions below. Physical clearance and flow-path rules remain open. |
 | WB-010 | Future surveys own their versions per wellbore. Missing surveys supply no trajectory information. |
 | WB-011 | Strict Zod input and output contracts, service scope and depth checks, transactional DB constraints. An unverified upper extent is reported separately from invalid input. |
-| WB-012 | Central snapshots and audit events for creation, rename and supported restore. Historical hierarchy uses recording time. Operational effective dates and geometry version references remain deferred. |
-| WB-013 | Pessimistic edit leases and expected versions for writes to existing records. No reparenting, kickoff changes, deletion or dependent rewrites. |
+| WB-012 | Central snapshots and audit events for creation, rename and supported restore. Historical hierarchy uses recording time. Geometry uses its own source versions and recording times. Operational effective dates are deferred. |
+| WB-013 | Pessimistic edit leases and expected versions for writes to existing records. No bore reparenting, kickoff changes, bore deletion or dependent rewrites. Geometry records support soft deletion. |
 | WB-014 | Additive [migration 0003](../../packages/db/migrations/0003_wellbore_foundation.sql) requires separate review and explicit application. No backfill or automatic root creation. |
 | WB-015 | [Shared contracts](../../packages/contracts/src/wellbore/wellbore.contract.ts) and [Eden-compatible routes](../../apps/api/src/modules/wellbore/index.ts) expose the phase 1 API below. |
 | WB-016 | [Service](../../apps/api/src/modules/wellbore/wellbore.service.ts) owns rules and transaction boundaries. [Queries](../../packages/db/src/queries/wellbore.ts) own persistence. [Units](../../packages/units/src/depth.ts) validate canonical feet. |
@@ -100,11 +99,40 @@ Out-of-scope resources return 404. Missing local access returns 403. Invalid inp
 422. Duplicate roots, stale versions, contention and expired leases return 409 with distinct
 shared error codes. Use the response request ID for diagnosis.
 
-## Next phases
+## Physical geometry
 
-Phase 2 requires physical section definitions, interval boundaries and association rules.
-Phase 3 requires component-specific inheritance, incomplete-data handling and historical
-source references. Phase 4 adds validated components and survey integration. Phase 5 requires
-dependency discovery, impact preview, explicit confirmation, stale-plan detection and
-atomic scoped locking under the [cascade policy](../architecture/04-database-design.md).
-No geometry, propagation, engineering calculations or survey algorithms are implemented here.
+[Migration 0006](../../packages/db/migrations/0006_geometry_and_setup.sql) adds [wellbore_geometry](../../packages/db/src/schemas/geometry.schema.ts). A composite key references the existing well and bore. Each component has a server UUID, optional name, immutable layer and kind, original measurements, canonical measurements, version, timestamps and deletion metadata. The wellbore guard from migrations 0003 and 0004 still protects path identity. Inventory uses its original well-owned sections and foreign keys. No records are copied, mapped or seeded.
+
+| Kind | Meaning of diameter | Inside diameter |
+| --- | --- | --- |
+| Hole section | Physical hole diameter over the named or unnamed interval | Null |
+| Open hole | Hole diameter of the unlined interval | Null |
+| Casing, Liner, Tubing | Outside diameter | Required, positive and strictly smaller than OD |
+| Restriction | Diameter of the clear opening | Null |
+
+Each interval has continuous, finite MD with 0 ≤ top < bottom. Positive finite diameters and mixed units are validated through the [contract](../../packages/contracts/src/wellbore/geometry.contract.ts), service and database constraints. The server converts ft or m to feet and in or mm to inches via the shared registry. Values and units are stored together with canonical numbers. Editing starts from original measurements. Changing an inline unit converts the draft value. Table and diagram use resolved Geometry preferences. Changing preferences writes no geometry.
+
+There is no global overlap prohibition. Layer, owner and component kind cannot change through editing or restoration. Actual and Planned may exist independently without a matching record. No association is inferred. Weight, grade, wall thickness, drift, hydraulic diameter, clearance checks, casing string assemblies, capacity and volume calculations remain outside this slice.
+
+## Resolution and history
+
+[resolveGeometry](../../apps/api/src/modules/wellbore/geometry-resolver.ts) checks project and well access then follows immutable same-well parents. Owned mode returns the bore's records. Resolved mode also lists live ancestor candidates with their original identity, source bore, version and interval under **Unresolved**. The owner deferred application of inherited components. No clipping, implicit pairing or copying occurs. The inherited list is empty. A branch is incomplete for engineering use. The workspace does not certify physical reachability or applicability of an interval relative to kickoff. Both table and schematic use the same response. The diagram is a schematic along MD with exaggerated widths. A future Survey module must supply actual trajectory coordinates and their source versions.
+
+Use **History → View geometry** to read the tree and geometry at an inclusive recording timestamp. Historical lookup selects each scoped entity's latest version at that instant before separating deleted records. Raw measurements are retained in history and the table uses active display preferences. Historical views are read-only. Return to current before editing. Recording time has no operational-date semantics.
+
+## Geometry API
+
+Append `/:wellbore_id/geometry` to the wellbore collection. The [routes](../../apps/api/src/modules/wellbore/geometry.routes.ts) share its development access restrictions.
+
+| Request | Behavior |
+| --- | --- |
+| GET | Optional mode owned or resolved (default), layer Actual or Planned and recorded_as_of with up to six fractional digits. Returns owned, deleted, inherited and unresolved arrays. |
+| GET /:geometry_id/versions | Paged snapshots with version UUIDs, actions, actor and exact recording timestamps. |
+| POST /:geometry_id/lock | Acquire a five-minute lease with an empty JSON object. |
+| POST /:geometry_id/lock/renew or DELETE /:geometry_id/lock | Renew or cancel using lock_id. The editor renews every two minutes. |
+| POST /preview | Review create, update, delete or restore. Existing rows require geometry_id, lock_id and expected_version. Restore specifies version_id. |
+| POST /apply | Confirm the same change with proposed_id, signed token and source scope. |
+
+The [service](../../apps/api/src/modules/wellbore/geometry.service.ts) rechecks ownership, version and lease in the write transaction, serializes on the well and verifies the preview against the current bore and proposed state. Reopen or review again after conflicts. A real change saves the row, full snapshot and audit event atomically. No-op confirmations release the lease without a version. Restoring different content or a deleted record creates a new version on its original ID.
+
+No saved dependent calculations, applied ancestor links, daily report results or recaps consume geometry yet. Only source confirmation is accepted. No dependent locks or propagation are needed at present. Before adding saved consumers, implement dependency discovery, renewed preview on change and atomic, scoped execution under [DB-013](../architecture/04-database-design.md). See the [audit](PERSISTENCE.md) for runtime coverage.

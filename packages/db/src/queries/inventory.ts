@@ -12,6 +12,8 @@ export { inspectStock } from "./inventory-stock"
 export async function inventoryWells(tx: Transaction, scope: ProjectScope, page: Page) {
   const filter = and(
     eq(wells.project_id, scope.project_id),
+    isNull(wells.deleted_at),
+    isNull(projects.deleted_at),
     eq(projects.organization_id, scope.organization_id),
   )
   const query = tx

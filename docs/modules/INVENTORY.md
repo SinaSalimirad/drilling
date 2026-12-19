@@ -15,6 +15,10 @@ In development, **Data → Project** lists projects in the configured organizati
 
 These screens use the same local operator and loopback restrictions. They require an existing organization, `INVENTORY_ORGANIZATION_ID` and `INVENTORY_ACTOR_ID`, and can create the first project before `INVENTORY_PROJECT_ID` is set. Selecting a project here leaves Product and Inventory tied to `INVENTORY_PROJECT_ID`. A new well still needs a named section before recording movements. The report explorer remains a preview.
 
+After [migration 0006](../../packages/db/migrations/0006_geometry_and_setup.sql), the project and well lists include current versions. Setup supports editing project names and well names, types and designations. Removal is soft and requires confirmation. Project dependencies include wells, rigs, project products and settings. Well dependencies include a rig assignment, Inventory sections (required by movements), wellbores, pumps and settings. Retained child rows also block removal. Historical snapshots and audit events survive deletion. Existing setup rows start at version 1 without synthetic history.
+
+Use `/api/v1/projects/:project_id/setup/:entity/:entity_id` for project or well edits. Acquire, renew and cancel the standard edit lease at /lock and /lock/renew. PATCH accepts entity, input, expected_version and lock_id. DELETE accepts the two guard fields. The server checks organization and project ownership and serializes dependency checks before saving. Setup selection never changes the configured operational project. Physical geometry does not replace Inventory sections.
+
 ## API
 
 Use JSON for every write, including DELETE. Collections accept `page` and `page_size` with local defaults of 1 and 25 and a maximum page size of 100. See [the contracts](../../packages/contracts/src/inventory/inventory.contract.ts) for exact payloads.

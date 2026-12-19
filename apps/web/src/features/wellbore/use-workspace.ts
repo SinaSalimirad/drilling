@@ -1,7 +1,8 @@
+import type { GeometryRecord } from "@drilling/contracts/geometry"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { fetchSettings, settingsKey } from "../units"
-import { type Bore, type Draft, empty, lineage, type Section, sample } from "./geometry"
+import { type Bore, type Draft, empty, lineage, type Section, sample, section } from "./geometry"
 import { measurements } from "./measurements"
 
 export type Editor =
@@ -10,6 +11,7 @@ export type Editor =
   | "Add section"
   | "Edit section"
   | "Remove section"
+  | "Section history"
   | "Reset sample"
   | "Rename wellbore"
   | "Wellbore history"
@@ -30,10 +32,11 @@ export function useWorkspace(active: boolean) {
   }, [demo, selectedWell, firstWell])
   const current = wells.find((row) => row.id === selectedWell)
   const well = demo ? selectedWell : (current?.id ?? "")
+  const [asOf, setAsOf] = useState<string>()
   const tree = useQuery({
-    queryKey: ["wellbores", well],
+    queryKey: asOf ? ["recorded-wellbores", well, asOf] : ["wellbores", well],
     enabled: active && !demo && !!well && !catalogQuery.isError,
-    queryFn: async ({ signal }) => (await import("./api")).hierarchy(well, signal),
+    queryFn: async ({ signal }) => (await import("./api")).hierarchy(well, signal, asOf),
     retry: false,
   })
   const target = { scope: "geometry", owner_id: well } as const
@@ -49,7 +52,7 @@ export function useWorkspace(active: boolean) {
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({ sample })
   const draft = drafts[well] ?? empty
-  const { sections, sectionId } = draft
+  const { sectionId } = draft
   const bores: Bore[] = demo
     ? draft.bores
     : (tree.data ?? []).map((row) => ({
@@ -64,7 +67,35 @@ export function useWorkspace(active: boolean) {
   const saved = demo ? undefined : tree.data?.find((row) => row.id === boreId)
   const bore = bores.find((b) => b.id === boreId)
   const path = lineage(bores, bore)
-  const effective = sections.filter((s) => s.owner === boreId || bore?.shared.includes(s.id))
+
+  const [record, setRecord] = useState<GeometryRecord>()
+  const geometry = useQuery({
+    queryKey: ["geometry", well, boreId, asOf ?? null],
+    enabled: active && !demo && ready && !!boreId,
+    queryFn: async ({ signal }) =>
+      (await import("./geometry-api")).loadGeometry(well, boreId, signal, asOf),
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+  const live = geometry.isSuccess ? geometry.data : undefined
+  const sections = demo
+    ? draft.sections
+    : live
+      ? [...live.owned, ...live.inherited].map(section)
+      : []
+  const effective = demo
+    ? sections.filter((s) => s.owner === boreId || bore?.shared.includes(s.id))
+    : sections
+  const canWrite = ready && !asOf && (demo || !!live)
+  function showHistory(row: GeometryRecord) {
+    setRecord(row)
+    edit("Section history")
+  }
+  function viewAt(at?: string) {
+    edit(null)
+    setAsOf(at)
+    fit()
+  }
   const selected = effective.find((s) => s.id === sectionId)
   const [editor, edit] = useState<Editor | null>(null)
   useEffect(() => {
@@ -86,6 +117,7 @@ export function useWorkspace(active: boolean) {
   }
   function context(projectId: string, wellId: string) {
     edit(null)
+    setAsOf(undefined)
     setProject(projectId)
     setWell(wellId)
     fold([])
@@ -115,6 +147,7 @@ export function useWorkspace(active: boolean) {
     )
   }
   function saveSection(record: Section) {
+    if (!demo) return
     const next = sections.some((s) => s.id === record.id)
       ? sections.map((s) => (s.id === record.id ? record : s))
       : [...sections, record]
@@ -137,6 +170,7 @@ export function useWorkspace(active: boolean) {
     edit(null)
   }
   function confirm() {
+    if (!demo) return
     if (editor === "Reset sample" && well === "sample") {
       update(sample)
       setFull(false)
@@ -173,7 +207,14 @@ export function useWorkspace(active: boolean) {
     path,
     effective,
     selected,
-    editable: selected?.owner === boreId,
+    geometry,
+    live,
+    canWrite,
+    asOf,
+    viewAt,
+    record,
+    showHistory,
+    editable: canWrite && selected?.owner === boreId,
     editor,
     edit,
     collapsed,

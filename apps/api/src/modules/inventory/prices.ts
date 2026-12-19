@@ -140,6 +140,7 @@ export function createProjectProduct(
   const { product, origin } = createProjectProductSchema.parse(body)
   return executor.transaction(
     async (tx) => {
+      if (!(await findProject(tx, editor, true))) throw new ApiError("RESOURCE_NOT_FOUND")
       const id = await addProjectProduct(tx, editor, product, {
         origin,
       })

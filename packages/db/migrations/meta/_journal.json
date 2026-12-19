@@ -43,6 +43,13 @@
       "when": 1797617071499,
       "tag": "0005_mud_pumps",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797656710497,
+      "tag": "0006_geometry_and_setup",
+      "breakpoints": true
     }
   ]
 }

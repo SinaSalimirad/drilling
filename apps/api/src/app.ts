@@ -3,7 +3,7 @@ import { inventoryApi } from "./modules/inventory"
 import { projectsApi } from "./modules/projects"
 import { pumpsApi } from "./modules/pumps"
 import { unitsApi } from "./modules/units"
-import { wellboreApi } from "./modules/wellbore"
+import { geometryApi, wellboreApi } from "./modules/wellbore"
 import { localPreflight } from "./shared/local-api"
 export const app = new Elysia()
   .get("/health", () => ({ status: "ok" }))
@@ -12,6 +12,7 @@ export const app = new Elysia()
   .use(projectsApi())
   .use(pumpsApi())
   .use(wellboreApi())
+  .use(geometryApi())
   .use(unitsApi())
 
 export type App = typeof app

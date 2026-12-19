@@ -8,6 +8,7 @@ export type Resource = {
     | "project"
     | "well"
     | "wellbore"
+    | "wellbore_geometry"
     | "project_units"
     | "well_units"
     | "geometry_units"

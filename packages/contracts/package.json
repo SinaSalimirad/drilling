@@ -10,6 +10,7 @@
     "./projects": "./src/projects/project.contract.ts",
     "./products": "./src/products/product.contract.ts",
     "./rigs": "./src/rigs/rig.contract.ts",
+    "./geometry": "./src/wellbore/geometry.contract.ts",
     "./wellbore": "./src/wellbore/wellbore.contract.ts",
     "./editing": "./src/editing.contract.ts"
   },

@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, isNull, sql } from "drizzle-orm"
 import type { Transaction } from "../client"
 import { type Editor, recordVersion } from "../history"
 import {
@@ -28,7 +28,13 @@ export async function prepareDemo(tx: Transaction, editor: Editor) {
   const [project] = await tx
     .select({ id: projects.id })
     .from(projects)
-    .where(and(eq(projects.id, project_id), eq(projects.organization_id, organization_id)))
+    .where(
+      and(
+        isNull(projects.deleted_at),
+        eq(projects.id, project_id),
+        eq(projects.organization_id, organization_id),
+      ),
+    )
     .for("update")
   if (!project) throw new Error("Project scope mismatch")
   if (created)

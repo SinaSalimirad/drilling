@@ -1,3 +1,6 @@
+export { geometryApi } from "./geometry.routes"
+export { resolveGeometry } from "./geometry-resolver"
+
 import { editLeaseSchema, leaseResponseSchema } from "@drilling/contracts/editing"
 import {
   createWellboreSchema,

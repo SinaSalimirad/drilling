@@ -1,3 +1,4 @@
+export * from "./geometry.schema"
 export * from "./history.schema"
 export * from "./inventory.schema"
 export * from "./member.schema"

@@ -1,3 +1,4 @@
+import { editLeaseSchema, leaseResponseSchema, writeGuardSchema } from "@drilling/contracts/editing"
 import {
   createProjectSchema,
   createWellSchema,
@@ -5,12 +6,20 @@ import {
   projectPageSchema,
   projectParams,
   projectSchema,
+  setupEdit,
+  setupParams,
+  setupResult,
   wellPageSchema,
   wellSchema,
 } from "@drilling/contracts/projects"
+import { z } from "zod"
 import { failures, localApi } from "../../shared/local-api"
 import { createProject, createWell, getProjects, getWells } from "./projects.service"
+import { cancelSetup, changeSetup, setupLease } from "./setup.service"
 
+const item = "/projects/:project_id/setup/:entity/:entity_id"
+const lease = { params: setupParams, response: { 200: leaseResponseSchema, ...failures } }
+const change = { params: setupParams, response: { 200: setupResult, ...failures } }
 export function projectsApi() {
   return localApi()
     .get("/projects", ({ operator, query }) => getProjects(operator, query), {
@@ -34,4 +43,31 @@ export function projectsApi() {
         status(201, await createWell({ ...operator, project_id: params.project_id }, body)),
       { params: projectParams, body: createWellSchema, response: { 201: wellSchema, ...failures } },
     )
+
+    .post(`${item}/lock`, ({ operator, params }) => setupLease(operator, params), {
+      ...lease,
+      body: z.strictObject({}),
+    })
+    .post(
+      `${item}/lock/renew`,
+      ({ operator, params, body }) => setupLease(operator, params, body.lock_id),
+      { ...lease, body: editLeaseSchema },
+    )
+    .delete(
+      `${item}/lock`,
+      ({ operator, params, body }) => cancelSetup(operator, params, body.lock_id),
+      {
+        params: setupParams,
+        body: editLeaseSchema,
+        response: { 200: z.strictObject({ released: z.boolean() }), ...failures },
+      },
+    )
+    .patch(item, ({ operator, params, body }) => changeSetup(operator, params, body), {
+      ...change,
+      body: setupEdit,
+    })
+    .delete(item, ({ operator, params, body }) => changeSetup(operator, params, body), {
+      ...change,
+      body: writeGuardSchema,
+    })
 }

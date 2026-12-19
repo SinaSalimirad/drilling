@@ -23,6 +23,8 @@ Status: Consolidated through architecture documents 01–10, including updated f
 | `docs/architecture/05-schema-and-validation.md` | Defining schemas, contracts, naming, types, validation, numeric precision, or error handling |
 | `docs/architecture/06-unit-system.md` | Working with measurements, unit conversion, preferences, engineering formulas, precision, or measurement-related UI |
 | `docs/modules/UNITS.md` | Implemented catalogue, presets, scoped preference API, display precision and Wellbore integration |
+| `docs/modules/PERSISTENCE.md` | Operational persistence audit and verification boundaries |
+| `docs/modules/WELLBORE.md` | Wellbore hierarchy, geometry, history and resolution |
 | `docs/modules/PUMPS.md` | Mud Pumps, Triplex calculations, date-effective configuration, corrections and reporting reads |
 | `docs/architecture/07-domain-model.md` | Designing entities, relationships, module ownership, date resolution, inventory, report aggregation, or entity lifecycles |
 | `docs/architecture/08-authentication-and-authorization.md` | Implementing authentication, sessions, authorization, roles, permissions, project assignments, tenant isolation, or authentication audit |
@@ -77,6 +79,8 @@ Follow `docs/architecture/01-tech-stack.md` and `docs/architecture/03-folder-str
 - Declare actual workspace dependencies and package exports deliberately. Do not assume every conceptual package or folder already exists, create empty scaffolding, or change unrelated workspace configuration.
 
 ## 6. Database, history and concurrency
+
+An operational feature must not be considered implemented or complete unless its authoritative business data is connected to the backend and database, with applicable validation, scope enforcement, and historical integrity. Mock data and frontend-only state are not substitutes for operational persistence.
 
 Follow the exact rules and acceptance criteria in `docs/architecture/04-database-design.md`.
 

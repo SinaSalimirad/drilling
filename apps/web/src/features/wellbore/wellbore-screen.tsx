@@ -1,5 +1,4 @@
 import { Button } from "@drilling/ui/components/button"
-
 import {
   ChevronDown,
   ChevronRight,
@@ -15,6 +14,7 @@ import { message } from "./api"
 import { BoreDialog } from "./bore-dialog"
 import { GeometryDialog } from "./geometry-dialog"
 import { GeometryTable } from "./geometry-table"
+import { LiveGeometryDialog } from "./live-geometry-dialog"
 import { Schematic } from "./schematic"
 import type { Workspace } from "./use-workspace"
 
@@ -196,6 +196,7 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
               void catalogQuery.refetch()
               if (w.well) {
                 void tree.refetch()
+                if (w.bore) void w.geometry.refetch()
                 void w.preferences.refetch()
               }
             }}
@@ -204,9 +205,15 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
           </Button>
         )}
         <span className="ml-auto text-muted-foreground">
-          {demo ? "Sample · Cleared on reload" : "Sections are local · Cleared on reload"}
+          {demo ? "Sample · Cleared on reload" : "MD schematic · No survey trajectory"}
         </span>
       </div>
+      {w.asOf && !demo && (
+        <div className="flex items-center gap-3 bg-accent px-3 py-1">
+          Read-only geometry · Recorded through {w.asOf}
+          <Button onClick={() => w.viewAt()}>Return to current</Button>
+        </div>
+      )}
       {failed ? (
         <div className="m-auto p-6" role="alert">
           {message(failed.error)}{" "}
@@ -228,7 +235,7 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
                 : "No wells in this project. Create one in Data → Well."
               : `No wellbores for ${name}`}
           </p>
-          {name && (
+          {name && !w.asOf && (
             <Button className="control" onClick={() => w.edit("New wellbore")}>
               <Plus size={14} />
               New wellbore
@@ -256,6 +263,7 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
                   </div>
                   <Branches w={w} parent={null} />
                   <Button
+                    disabled={!!w.asOf}
                     className="mt-3 text-xs text-primary"
                     onClick={() => w.edit("New sidetrack")}
                   >
@@ -274,18 +282,36 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             </div>
           )}
           <div className="flex min-h-96 min-w-0 flex-1 lg:min-h-0">
-            <GeometryTable w={w} />
+            {!demo && w.geometry.isError ? (
+              <div role="alert" className="m-auto p-4">
+                Geometry unavailable. {message(w.geometry.error)}{" "}
+                <Button onClick={() => w.geometry.refetch()}>Retry</Button>
+              </div>
+            ) : !demo && w.geometry.isPending ? (
+              <p className="m-auto" role="status">
+                Loading geometry…
+              </p>
+            ) : (
+              <GeometryTable w={w} />
+            )}
           </div>
           <Divider label="Schematic width" right width={right} set={setRight} min={24} max={46} />
           <div
             className="h-[34rem] shrink-0 border-t lg:h-full lg:w-[var(--drawing)] lg:border-0"
             style={{ "--drawing": `${right}%` } as React.CSSProperties}
           >
-            <Schematic w={w} />
+            {(demo || w.live) && <Schematic w={w} />}
           </div>
         </div>
       )}
-      {w.editor && (remoteDialog ? <BoreDialog w={w} key={w.editor} /> : <GeometryDialog w={w} />)}
+      {w.editor &&
+        (remoteDialog ? (
+          <BoreDialog w={w} key={w.editor} />
+        ) : demo ? (
+          <GeometryDialog w={w} />
+        ) : (
+          <LiveGeometryDialog w={w} key={w.editor} />
+        ))}
     </main>
   )
 }

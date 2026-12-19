@@ -10,6 +10,7 @@ const errors = {
   PRODUCT_IN_USE: [409, "A selected product has inventory history. No products were deleted."],
   VERSION_CONFLICT: [409, "The record changed. Refresh before editing."],
   CASCADE_PREVIEW_STALE: [409, "The impact changed. Review the refreshed preview."],
+  SETUP_IN_USE: [409, "This record has dependencies and cannot be removed."],
   PUMP_IN_USE: [
     409,
     "Remove current configurations and daily operations before deleting the pump.",

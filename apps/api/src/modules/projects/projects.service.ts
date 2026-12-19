@@ -43,7 +43,7 @@ export function createProject(operator: Operator, input: CreateProject) {
       1,
       project,
     )
-    return projectSchema.parse({ id: project.id, name: project.name })
+    return projectSchema.parse({ id: project.id, name: project.name, version: project.version })
   })
 }
 
@@ -69,6 +69,6 @@ export function createWell(editor: Editor, input: CreateWell) {
     const well = await insertWell(tx, editor, input)
     await recordVersion(tx, editor, { entity: "well", entity_id: well.id }, "create", 1, well)
     const { id, project_id, name, type, designation } = well
-    return wellSchema.parse({ id, project_id, name, type, designation })
+    return wellSchema.parse({ id, project_id, name, type, designation, version: well.version })
   })
 }

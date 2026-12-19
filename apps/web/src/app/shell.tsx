@@ -267,7 +267,11 @@ export function Shell({
           <Dialog
             key={dialog}
             initialFocus={dialog === "Search commands" ? search : undefined}
-            title={dialog}
+            title={
+              dialog === "Open project" || dialog === "Well details"
+                ? `${dialog} · Report sample`
+                : dialog
+            }
             onClose={close}
           >
             {dialog === "Search commands" && (

@@ -63,7 +63,7 @@ async function requireWell(tx: Transaction, editor: Editor, wellId: string, writ
   if (!well) throw new ApiError("RESOURCE_NOT_FOUND")
   return well.id
 }
-async function requireBore(
+export async function requireBore(
   tx: Transaction,
   editor: Editor,
   wellId: string,
