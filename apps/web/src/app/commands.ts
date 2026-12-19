@@ -16,7 +16,6 @@ import {
   FileText,
   FlaskConical,
   FolderOpen,
-  FolderPlus,
   Gauge,
   GitBranch,
   History,
@@ -126,11 +125,11 @@ export function commandGroups(state: {
     Data: [
       group(
         "Setup",
-        view("Project", FolderPlus),
+        view("Project", FolderOpen),
         view("Well", TowerControl),
         view("Unit Settings", Ruler),
       ),
-      group("Project data", open, details, inventory),
+      group("Project data", inventory),
       group("Records", report, properties, unavailable("History", History)),
       panels,
     ],
