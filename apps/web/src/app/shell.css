@@ -126,8 +126,14 @@ svg.lucide {
 .panel-heading button svg {
   width: 16px;
 }
-.ribbon-action:disabled svg {
-  color: inherit;
+:is(:disabled, [aria-disabled="true"], [data-disabled]) svg.lucide {
+  color: var(--error);
+}
+.ribbon-action:disabled {
+  opacity: 1;
+}
+.ribbon-action:disabled span {
+  opacity: 0.45;
 }
 .ribbon-action[aria-pressed="true"] {
   box-shadow: inset 0 0 0 1px #cfdef8;
