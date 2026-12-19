@@ -9,7 +9,7 @@ This document records the owner-approved domain-model decisions. Read it alongsi
 | ID | Approved decision |
 | --- | --- |
 | DM-001 | Organization as Root |
-| DM-002 | Temporal Rig Assignments |
+| DM-002 | Integrated Well & Rig Setup with Explicit Migration |
 | DM-003 | Hierarchical Wellbore Model |
 | DM-004 | Complete Well Geometry Model |
 | DM-005 | Well-level Daily Report |
@@ -32,17 +32,29 @@ This document records the owner-approved domain-model decisions. Read it alongsi
 - Organization ownership does not imply a particular tenancy or database deployment strategy. Membership, roles, permissions, tenancy enforcement, and resource-sharing policies remain open.
 - Unit preference inheritance remains `Project → Well → Module` as defined in `06-unit-system.md`. Do not introduce an organization-level unit preference scope.
 
-## DM-002 — Temporal Rig Assignments
+## DM-002 — Integrated Well & Rig Setup with Explicit Migration
 
-Rig and Well are separate entities. Represent their operational relationship through a time-bound Rig Assignment rather than treating a mutable current rig reference as the complete assignment history.
+Rig and Well remain independent entities. Their operational relationship is represented by a time-bound Rig Assignment, not solely by a mutable current rig reference.
 
+### Integrated creation
+
+- Create Well presents Well Information and optional Rig Information in the same form. No separate Rig creation is required beforehand.
+- Rig information is optional as a group, not as independently optional identity fields: either omit the entire group or provide both Rig Name and Rig Type.
+- Water Depth is applicable only when Rig Type is Offshore. For an Offshore rig, include Water Depth as part of the complete Rig information group; for an Onshore rig it must be absent/null. Do not invent a default Rig Type, name, or depth.
+- Validate the complete group on the server as well as in the form. Reject partial groups; do not silently discard supplied information. Preserve zero as distinct from missing where valid under the engineering constraints.
+- If the group is omitted, create the Well without a Rig assignment. Otherwise create or resolve the Rig under the approved identity policy and persist the Well, Rig relationship, and applicable history atomically.
+- Preserve existing unit preference architecture and applicable water-depth unit and validation conventions.
+
+### Explicit Migration
+
+- After Well creation, expose an explicit action named Migration in the Well editing workspace or Actions menu. Do not include Migration in Create Well.
+- Migration changes the operational Rig assignment of the existing Well. Ordinary Well editing must not silently replace the assignment.
 - A rig may be assigned to different wells over time, and a well may have different rig assignments over time.
 - Each assignment identifies its rig, well, and effective assignment period. Distinguish effective operational time from system recording time.
-- Preserve previous assignments, including the rig associated with historical operations, when a rig changes.
-- Validate organization/project boundaries and applicable assignment rules in the backend.
-- Changes to recorded assignments must follow applicable versioning, locking, and cascade rules.
+- Preserve previous assignments and the Rig context of historical operations. Migration must not change Well identity, restart report numbering, move the Well between projects, or automatically transfer engineering records.
+- Validate organization/project boundaries and applicable assignment rules in the backend. Apply existing versioning, locking, audit and controlled propagation rules. Commit assignment changes atomically.
 
-Illustrative relationship fields: `rig_id`, `well_id`, `started_at`, `ended_at`. These are not a finalized schema. Rig ownership at organization or project scope, concurrent assignment restrictions, interval boundaries, and the handling of a rig change within a reporting day require owner decisions. Do not implement an organization-wide fleet management feature based on this decision alone.
+Illustrative relationship fields: `rig_id`, `well_id`, `started_at`, `ended_at`. These are not a finalized schema. Rig ownership at organization or project scope, existing Rig reuse and identity rules, concurrent assignment restrictions, initial assignment effective date, interval boundaries, and the handling of a rig change within a reporting day require owner decisions. Do not fabricate historical effective dates when migrating existing data. Do not implement an organization-wide fleet management feature based on this decision alone.
 
 ## DM-003 — Hierarchical Wellbore Model
 
