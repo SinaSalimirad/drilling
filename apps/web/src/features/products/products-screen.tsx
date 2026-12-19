@@ -140,7 +140,6 @@ export function ProductsScreen() {
   const visible = data?.data ?? []
   const remainingRows = pageSize - visible.length
   const hasFilters = !!(query.trim() || unit)
-  const emptyPreview = import.meta.env.DEV && catalog.isError
   useEffect(() => {
     if (page !== current) setPage(current)
   }, [page, current])
@@ -279,7 +278,6 @@ export function ProductsScreen() {
             className="flex items-center gap-2 border-b bg-warning-surface px-4 py-2"
           >
             {productError(catalog.error)}{" "}
-            {emptyPreview && "Empty preview only. Saving is disabled."}
             <Button className="control ml-auto" onClick={() => catalog.refetch()}>
               Retry
             </Button>
@@ -436,7 +434,7 @@ export function ProductsScreen() {
                     <div className="pointer-events-auto py-8">
                       {catalog.isPending ? (
                         <p role="status">Loading products…</p>
-                      ) : catalog.isError && !emptyPreview ? (
+                      ) : catalog.isError ? (
                         <p>Product catalog unavailable</p>
                       ) : (
                         <>
@@ -450,9 +448,7 @@ export function ProductsScreen() {
                             </Button>
                           ) : (
                             <p className="mt-1 text-muted-foreground">
-                              {emptyPreview
-                                ? "Connect to a project to add your first product."
-                                : "Use New product to add your first product."}
+                              Use New product to add your first product.
                             </p>
                           )}
                         </>

@@ -17,7 +17,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react"
-import { comparison, type Section } from "./geometry"
+import type { Section } from "./geometry"
 import type { Workspace } from "./use-workspace"
 
 export function GeometryTable({ w }: { w: Workspace }) {
@@ -60,9 +60,7 @@ export function GeometryTable({ w }: { w: Workspace }) {
           <h1 className="truncate text-sm font-semibold">
             {bore?.name ?? "Wellbore"} <span className="text-muted-foreground">/ Geometry</span>
           </h1>
-          <p className="text-xs text-muted-foreground">
-            Actual &amp; planned comparison {w.demo && "· Sample"}
-          </p>
+          <p className="text-xs text-muted-foreground">Actual &amp; planned comparison</p>
         </div>
         <Button
           className="ml-auto bg-primary px-3 text-primary-foreground hover:bg-primary/90"
@@ -157,7 +155,7 @@ export function GeometryTable({ w }: { w: Workspace }) {
         </TableHeader>
         {w.path.map((owner) => {
           const inherited = owner !== bore
-          const rows = comparison(effective.filter((s) => s.owner === owner.id))
+          const rows = effective.filter((s) => s.owner === owner.id)
           const hidden = w.collapsed.includes(owner.id)
           return (
             <TableBody key={owner.id}>
@@ -191,10 +189,8 @@ export function GeometryTable({ w }: { w: Workspace }) {
                 </TableCell>
               </TableRow>
               {!hidden &&
-                rows.map(({ actual, planned }) => {
-                  const first = actual ?? planned
-                  if (!first) return null
-                  const active = selected && (selected === actual || selected === planned)
+                rows.map((first) => {
+                  const active = selected === first
                   return (
                     <TableRow
                       key={first.id}
@@ -218,14 +214,10 @@ export function GeometryTable({ w }: { w: Workspace }) {
                           {first.kind} {first.source && `· v${first.source.version}`}
                         </Button>
                       </TableCell>
-                      {cells(actual)}
-                      {cells(planned)}
+                      {cells(first.layer === "Actual" ? first : undefined)}
+                      {cells(first.layer === "Planned" ? first : undefined)}
                       <TableCell className="border-l text-center">
-                        {actual && planned ? (
-                          w.units.md(actual.bottom - planned.bottom)
-                        ) : (
-                          <span className="px-1 text-[11px]">Unmatched</span>
-                        )}
+                        <span className="px-1 text-[11px]">Unmatched</span>
                       </TableCell>
                     </TableRow>
                   )
@@ -287,9 +279,7 @@ export function GeometryTable({ w }: { w: Workspace }) {
           <p>Select a section to inspect its geometry.</p>
         )}
         <p className="mt-2 text-muted-foreground">
-          {w.demo
-            ? "Δ MD = actual − planned bottom MD · Only linked sample pairs show variance."
-            : "Ø = hole diameter, tubular OD or restriction opening · No inferred pairing."}
+          Ø = hole diameter, tubular OD or restriction opening · No inferred pairing.
         </p>
       </div>
     </section>

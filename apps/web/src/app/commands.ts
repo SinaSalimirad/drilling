@@ -26,11 +26,9 @@ import {
   Network,
   Package,
   PanelLeft,
-  PanelRight,
   Pencil,
   Plus,
   Printer,
-  RotateCcw,
   Ruler,
   Settings,
   ShieldCheck,
@@ -59,7 +57,6 @@ export const views = [
   "Daily report",
   "Mud properties",
   "Trends",
-  "Well schematic",
   "Mud Pumps",
   "Inventory",
   "Product",
@@ -68,25 +65,7 @@ export const views = [
   "Unit Settings",
 ] as const
 export type View = (typeof views)[number]
-export function isDataView(view: View) {
-  return (
-    view === "Product" ||
-    view === "Mud Pumps" ||
-    view === "Inventory" ||
-    view === "Project" ||
-    view === "Well" ||
-    view === "Unit Settings"
-  )
-}
-
-export type DialogName =
-  | "Search commands"
-  | "Settings"
-  | "Help"
-  | "Profile"
-  | "Notifications"
-  | "Open project"
-  | "Well details"
+export type DialogName = "Search commands" | "Settings" | "Help" | "Profile" | "Notifications"
 
 export type Command = {
   label: string
@@ -102,21 +81,16 @@ export function commandGroups(state: {
   view: View
   pumpCommands?: Group[]
   geometry?: WellboreWorkspace
-  hasPreview: boolean
-  explorer: boolean
-  inspector: boolean
-  toggleExplorer: () => void
-  toggleInspector: () => void
+  openGeometry: () => void
   show: (view: View) => void
   dialog: (name: DialogName) => void
   today: () => void
-  canPrint: boolean
 }): Record<Module, Group[]> {
   const group = (label: string, ...commands: Command[]) => ({ label, commands })
   const unavailable = (label: string, icon: LucideIcon): Command => ({
     label,
     icon,
-    disabled: "Unavailable in read-only preview",
+    disabled: "Not available yet",
     run: () => {},
   })
   const dialog = (label: DialogName, icon: LucideIcon): Command => ({
@@ -133,45 +107,11 @@ export function commandGroups(state: {
   const report = view("Daily report", FileText)
   const properties = view("Mud properties", FlaskConical)
   const trends = view("Trends", ChartNoAxesCombined)
-  const schematic = view("Well schematic", Layers)
-  const operational = isDataView(state.view)
-  const details = operational
-    ? { label: "Well details", icon: ClipboardList, run: () => state.show("Well") }
-    : dialog("Well details", ClipboardList)
-  const open = operational
-    ? { label: "Open project", icon: FolderOpen, run: () => state.show("Project") }
-    : dialog("Open project", FolderOpen)
-  const print: Command = {
-    label: "Print",
-    icon: Printer,
-    run: () => requestAnimationFrame(() => window.print()),
-    disabled: !state.canPrint
-      ? "Print permission required"
-      : !state.hasPreview
-        ? "No data for this context"
-        : undefined,
-  }
-  const panelDisabled = isDataView(state.view) ? "Unavailable in this view" : undefined
-  const panels = group(
-    "Workspace",
-    {
-      label: "Explorer",
-      icon: PanelLeft,
-      active: !panelDisabled && state.explorer,
-      disabled: panelDisabled,
-      run: state.toggleExplorer,
-      shortcut: "Alt+E",
-    },
-    {
-      label: "Inspector",
-      icon: PanelRight,
-      active: !panelDisabled && state.inspector,
-      disabled: panelDisabled,
-      run: state.toggleInspector,
-      shortcut: "Alt+I",
-    },
-    dialog("Settings", Settings),
-  )
+  const schematic = { label: "Well schematic", icon: Layers, run: state.openGeometry }
+  const details = { label: "Well details", icon: ClipboardList, run: () => state.show("Well") }
+  const open = { label: "Open project", icon: FolderOpen, run: () => state.show("Project") }
+  const print = unavailable("Print", Printer)
+  const panels = group("Workspace", dialog("Settings", Settings))
   const daily = group("Report", report, unavailable("New report", FilePlus2), print)
   const mud = group("Mud analysis", properties, trends)
   const inventory = view("Inventory", Boxes)
@@ -352,15 +292,5 @@ function geometryGroups(w: WellboreWorkspace): Group[] {
         { label: "3D", icon: Box, disabled: "3D viewer unavailable", run: () => {} },
       ],
     },
-    ...(w.well === "sample"
-      ? [
-          {
-            label: "Preview",
-            commands: [
-              { label: "Reset sample", icon: RotateCcw, run: () => w.edit("Reset sample") },
-            ],
-          },
-        ]
-      : []),
   ]
 }

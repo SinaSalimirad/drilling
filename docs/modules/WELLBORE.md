@@ -12,8 +12,8 @@ to the selected bore. Both require an explicit initial status.
 **Rename** acquires a lease, checks the current version and renews the lease while the dialog
 is open. **History → View tree** reads the hierarchy at the exact recorded timestamp.
 **Restore** requires confirmation and obtains a lease before restoring the selected name.
-Refresh after a conflict. The **South Field · Sample** option uses separate in-memory data.
-For a live well, select a bore and use **Add section → Review impact → Save**. Select a row or drawing to edit, remove or inspect history. **Deleted geometry** provides access to earlier versions. A failed request shows an error. Only the sample workspace and unsaved form inputs are transient.
+Refresh after a conflict.
+For a live well, select a bore and use **Add section → Review impact → Save**. Select a row or drawing to edit, remove or inspect history. **Deleted geometry** provides access to earlier versions. A failed request shows an error. Unsaved form inputs are transient.
 
 | Decision | Approved direction and implementation boundary |
 | --- | --- |

@@ -6,7 +6,7 @@ The operational workspaces use the Eden client in `apps/web/src/lib/api.ts`, bro
 | --- | --- | --- |
 | Organizations | Backend only, organizations and members | Existing ID scopes Setup. No operational organization editor. |
 | Projects and wells | Partial, projects and wells | Formerly list and create only. [Setup](INVENTORY.md#project-and-well-setup) now includes leased edits and guarded soft deletion, versions and audit. Writes await runtime verification. |
-| Rigs | Backend storage only, rigs and wells.rig_id | Project-scoped FK, seed support. No Rig workspace, temporal assignments deferred. |
+| Rigs | Backend storage only, rigs and wells.rig_id | Project-scoped FK. No Rig workspace, temporal assignments deferred. |
 | Products | Persisted catalog and project links | Products uses project-products. Project edits use leases and versions. Removal checks inventory history and retains the catalog. |
 | Inventory | Persisted movements, well sections and project products | Dated CRUD with section FK, locked writes and version history. Stock is derived. Sections are a lookup. History and restore are API operations. |
 | Prices | Persisted in project products | Decimal prices and price versions share the product record and edit guards. |
@@ -14,11 +14,11 @@ The operational workspaces use the Eden client in `apps/web/src/lib/api.ts`, bro
 | Wellbores | Persisted identity | Hierarchy, initial status, original kickoff MD, rename and restore with history. Path mutations remain restricted by PostgreSQL. |
 | Physical geometry | Frontend only at baseline | Now persisted through [Wellbore](WELLBORE.md), including record history, soft deletion and restoration. Ancestor applicability is unresolved. |
 | Mud Pumps | Persisted register, configurations and daily operations | [Pumps](PUMPS.md) uses leased edits, review, version history and restore. Flow is derived. |
-| Report shell and sample geometry | Sample | Open project and Well details use Setup in operational views. Report sample dialogs are labeled and have no authority over live queries. No saved reports, dependent hydraulics or recaps exist here. |
+| Report shell | Unconnected | Daily report, Mud properties and Trends show an availability message. Open project and Well details use Setup. Well schematic opens Geometry. |
 
 Business snapshots and successful audit events share the write transaction. Edit leases use actor, process session, project and resource identity. Restarting the process invalidates pending signed confirmations and leaves existing leases to expire. PostgreSQL uses the named Compose volume postgres_data at /var/lib/postgresql. No container recreation or offline storage is required.
 
-## Verification boundary
+## Historical verification before demo removal
 
 Migration 0006 was applied to the authorized local development database. The running container mounts drilling_postgres_data at /var/lib/postgresql. No container was recreated. HTTP reads before and after restarting the development service returned two projects, five configured wells, seven project products, and successful sections, inventory, hierarchy, pump and settings responses for all five wells. The same counts after restart verify availability of existing records. No persistent preference overrides or daily pump operations were present. Pump register and configuration records existed. No changes were made to those modules.
 

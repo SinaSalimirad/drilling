@@ -8,7 +8,6 @@
     }
   },
   "scripts": {
-    "seed": "bun --env-file=../../.env src/seed.ts",
     "dev": "bun --env-file=../../.env --watch src/index.ts",
     "start": "bun --env-file=../../.env src/index.ts"
   },

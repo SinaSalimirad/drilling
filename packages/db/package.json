@@ -5,7 +5,6 @@
   "exports": {
     "./pumps": "./src/queries/pumps.ts",
     "./units": "./src/queries/unit-preferences.ts",
-    "./seed": "./src/seed/demo.ts",
     "./history": "./src/history.ts",
     ".": "./src/client.ts",
     "./projects": "./src/queries/projects.ts",

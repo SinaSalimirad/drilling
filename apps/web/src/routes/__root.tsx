@@ -12,5 +12,5 @@ export const Route = createRootRoute({
 function Application() {
   const { module } = Route.useSearch()
   const navigate = Route.useNavigate()
-  return <Shell active={module} select={(module) => navigate({ search: { module } })} canPrint />
+  return <Shell active={module} select={(module) => navigate({ search: { module } })} />
 }

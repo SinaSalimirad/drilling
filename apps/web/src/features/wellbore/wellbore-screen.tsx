@@ -12,7 +12,6 @@ import {
 import { useState } from "react"
 import { message } from "./api"
 import { BoreDialog } from "./bore-dialog"
-import { GeometryDialog } from "./geometry-dialog"
 import { GeometryTable } from "./geometry-table"
 import { LiveGeometryDialog } from "./live-geometry-dialog"
 import { Schematic } from "./schematic"
@@ -104,56 +103,40 @@ function Divider({
 export default function WellboreScreen({ w }: { w: Workspace }) {
   const [left, setLeft] = useState(16)
   const [right, setRight] = useState(30)
-  const { demo, tree, catalogQuery } = w
-  const rows = demo ? [] : (catalogQuery.data?.wells ?? [])
-  const name = demo ? (w.well === "sample" ? "SF-024" : "SF-025") : w.current?.name
-  const failed =
-    !demo &&
-    (catalogQuery.isError
-      ? catalogQuery
-      : tree.isError
-        ? tree
-        : w.well && w.preferences.isError
-          ? w.preferences
-          : null)
+  const { tree, catalogQuery } = w
+  const rows = catalogQuery.data?.wells ?? []
+  const name = w.current?.name
+  const failed = catalogQuery.isError
+    ? catalogQuery
+    : tree.isError
+      ? tree
+      : w.well && w.preferences.isError
+        ? w.preferences
+        : null
   const pending =
-    !demo && (catalogQuery.isPending || (!!w.well && (tree.isPending || w.preferences.isPending)))
-  const remoteDialog =
-    !demo &&
-    ["New wellbore", "New sidetrack", "Rename wellbore", "Wellbore history"].includes(
-      w.editor ?? "",
-    )
+    catalogQuery.isPending || (!!w.well && (tree.isPending || w.preferences.isPending))
+  const remoteDialog = [
+    "New wellbore",
+    "New sidetrack",
+    "Rename wellbore",
+    "Wellbore history",
+  ].includes(w.editor ?? "")
   return (
     <main id="workspace" className="flex min-w-0 flex-1 flex-col overflow-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/60 px-3 py-2 text-xs">
         <Folder size={16} />
-        <select
-          aria-label="Project"
-          className="control max-w-48"
-          value={w.project}
-          onChange={(e) => w.context(e.target.value, e.target.value === "sample" ? "sample" : "")}
-        >
-          <option value="live">{catalogQuery.data?.project.name ?? "Configured project"}</option>
-          <option value="sample">South Field · Sample</option>
-        </select>
+        <span>{catalogQuery.data?.project.name ?? "Configured project"}</span>
         <TowerControl size={16} />
         <select
           aria-label="Well"
           className="control max-w-48"
-          disabled={!demo && !rows.length}
+          disabled={!rows.length}
           value={w.well}
-          onChange={(e) => w.context(w.project, e.target.value)}
+          onChange={(e) => w.context(e.target.value)}
         >
-          {demo ? (
-            <>
-              <option value="sample">SF-024</option>
-              <option value="blank">SF-025 · Draft</option>
-            </>
-          ) : (
-            <option value="">
-              {catalogQuery.isPending ? "Loading…" : rows.length ? "Select well" : "No wells"}
-            </option>
-          )}
+          <option value="">
+            {catalogQuery.isPending ? "Loading…" : rows.length ? "Select well" : "No wells"}
+          </option>
           {rows.map((row) => (
             <option key={row.id} value={row.id}>
               {row.name} · {row.id.slice(0, 8)}
@@ -188,27 +171,23 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             )}
           </>
         )}
-        {!demo && (
-          <Button
-            className="control"
-            disabled={pending}
-            onClick={() => {
-              void catalogQuery.refetch()
-              if (w.well) {
-                void tree.refetch()
-                if (w.bore) void w.geometry.refetch()
-                void w.preferences.refetch()
-              }
-            }}
-          >
-            Refresh
-          </Button>
-        )}
-        <span className="ml-auto text-muted-foreground">
-          {demo ? "Sample · Cleared on reload" : "MD schematic · No survey trajectory"}
-        </span>
+        <Button
+          className="control"
+          disabled={pending}
+          onClick={() => {
+            void catalogQuery.refetch()
+            if (w.well) {
+              void tree.refetch()
+              if (w.bore) void w.geometry.refetch()
+              void w.preferences.refetch()
+            }
+          }}
+        >
+          Refresh
+        </Button>
+        <span className="ml-auto text-muted-foreground">MD schematic · No survey trajectory</span>
       </div>
-      {w.asOf && !demo && (
+      {w.asOf && (
         <div className="flex items-center gap-3 bg-accent px-3 py-1">
           Read-only geometry · Recorded through {w.asOf}
           <Button onClick={() => w.viewAt()}>Return to current</Button>
@@ -282,12 +261,12 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             </div>
           )}
           <div className="flex min-h-96 min-w-0 flex-1 lg:min-h-0">
-            {!demo && w.geometry.isError ? (
+            {w.geometry.isError ? (
               <div role="alert" className="m-auto p-4">
                 Geometry unavailable. {message(w.geometry.error)}{" "}
                 <Button onClick={() => w.geometry.refetch()}>Retry</Button>
               </div>
-            ) : !demo && w.geometry.isPending ? (
+            ) : w.geometry.isPending ? (
               <p className="m-auto" role="status">
                 Loading geometry…
               </p>
@@ -300,15 +279,13 @@ export default function WellboreScreen({ w }: { w: Workspace }) {
             className="h-[34rem] shrink-0 border-t lg:h-full lg:w-[var(--drawing)] lg:border-0"
             style={{ "--drawing": `${right}%` } as React.CSSProperties}
           >
-            {(demo || w.live) && <Schematic w={w} />}
+            {w.live && <Schematic w={w} />}
           </div>
         </div>
       )}
       {w.editor &&
         (remoteDialog ? (
           <BoreDialog w={w} key={w.editor} />
-        ) : demo ? (
-          <GeometryDialog w={w} />
         ) : (
           <LiveGeometryDialog w={w} key={w.editor} />
         ))}
