@@ -127,6 +127,7 @@ export function commandGroups(state: {
         "Setup",
         view("Project", FolderOpen),
         view("Well", TowerControl),
+        view("Product", Package),
         view("Unit Settings", Ruler),
       ),
       group("Project data", inventory),
