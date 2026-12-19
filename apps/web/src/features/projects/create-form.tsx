@@ -83,20 +83,26 @@ export function SetupForm({
   })
   return (
     <form
-      className="panel grid content-start gap-4 p-4"
+      className={creation ? "grid content-start gap-5" : "panel grid content-start gap-4 p-4"}
       onSubmit={(event) => {
         event.preventDefault()
         void form.handleSubmit()
       }}
     >
-      {!edit && <h2 className="font-semibold">{project ? "Well Information" : "New project"}</h2>}
-      {project && <p className="break-words text-muted-foreground">Project · {project.name}</p>}
+      {!edit && !creation && <h2 className="font-semibold">{project ? "Well Information" : "New project"}</h2>}
+      {project && !creation && <p className="break-words text-muted-foreground">Project · {project.name}</p>}
       {edit?.remove ? (
         <p>
           Remove {edit.row.name}? Records with dependencies cannot be removed. History is preserved.
         </p>
       ) : (
-        <>
+        <div className={creation ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
+          {creation && project && (
+            <div className="grid gap-1 sm:col-span-2">
+              <span className="font-medium">Project</span>
+              <div className="control flex items-center break-words bg-muted/40">{project.name}</div>
+            </div>
+          )}
           <form.Field
             name="name"
             validators={{
@@ -107,12 +113,13 @@ export function SetupForm({
             }}
           >
             {(field) => (
-              <label className="grid gap-1">
+              <label className="grid content-start gap-1">
                 {project ? "Well" : "Project"} name
                 <input
                   className="control w-full"
                   required
                   maxLength={128}
+                  placeholder={project ? "e.g. PYW-24ST1" : undefined}
                   disabled={save.isPending}
                   value={field.state.value}
                   onChange={(event) => field.handleChange(event.target.value)}
@@ -172,10 +179,10 @@ export function SetupForm({
               </form.Field>
             </>
           )}
-        </>
+        </div>
       )}
       {creation && (
-        <fieldset disabled={save.isPending} className="grid gap-3">
+        <fieldset disabled={save.isPending} className="grid min-w-0 gap-4">
           <form.Field name="rig" validators={{ onChange: ({ value }) => rigErrors(value) }}>
             {(field) => (
               <RigFields
@@ -229,7 +236,7 @@ export function SetupForm({
           Created {save.data.name}.
         </p>
       )}
-      <div className="flex justify-end gap-2">
+      <div className={creation ? "flex justify-end gap-2 border-t pt-4" : "flex justify-end gap-2"}>
         {creation && (
           <Button type="button" disabled={save.isPending} onClick={creation.cancel}>
             Cancel
@@ -240,7 +247,7 @@ export function SetupForm({
           className="bg-primary px-3 text-primary-foreground hover:bg-primary/90"
           disabled={save.isPending}
         >
-          {!edit && <Plus size={16} />}
+          {!edit && !creation && <Plus size={16} />}
           {save.isPending
             ? "Saving…"
             : edit?.remove
