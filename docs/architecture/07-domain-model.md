@@ -42,7 +42,7 @@ Rig and Well remain independent entities. Their operational relationship is repr
 - Rig information is optional as a group, not as independently optional identity fields: either omit the entire group or provide both Rig Name and Rig Type.
 - Water Depth is applicable only when Rig Type is Offshore. For an Offshore rig, include Water Depth as part of the complete Rig information group; for an Onshore rig it must be absent/null. Do not invent a default Rig Type, name, or depth.
 - Validate the complete group on the server as well as in the form. Reject partial groups; do not silently discard supplied information. Preserve zero as distinct from missing where valid under the engineering constraints.
-- If the group is omitted, create the Well without a Rig assignment. Otherwise create or resolve the Rig under the approved identity policy and persist the Well, Rig relationship, and applicable history atomically.
+- If the group is omitted, create the Well without a Rig assignment. Otherwise create a new Project-owned Rig and persist the Well, Rig relationship, and applicable history atomically.
 - Preserve existing unit preference architecture and applicable water-depth unit and validation conventions.
 
 ### Explicit Migration
@@ -54,7 +54,16 @@ Rig and Well remain independent entities. Their operational relationship is repr
 - Preserve previous assignments and the Rig context of historical operations. Migration must not change Well identity, restart report numbering, move the Well between projects, or automatically transfer engineering records.
 - Validate organization/project boundaries and applicable assignment rules in the backend. Apply existing versioning, locking, audit and controlled propagation rules. Commit assignment changes atomically.
 
-Illustrative relationship fields: `rig_id`, `well_id`, `started_at`, `ended_at`. These are not a finalized schema. Rig ownership at organization or project scope, existing Rig reuse and identity rules, concurrent assignment restrictions, initial assignment effective date, interval boundaries, and the handling of a rig change within a reporting day require owner decisions. Do not fabricate historical effective dates when migrating existing data. Do not implement an organization-wide fleet management feature based on this decision alone.
+### Approved identity, dates and upgrade rules
+
+- The stable Rig ID determines identity. Duplicate names are allowed. Never merge by name. Migration can assign an unassigned Well or change its Rig by selecting an existing same-Project ID or creating a new Rig under the same validation rules.
+- Require explicit calendar dates for all starts. Use `[effective_from, effective_to)` with an open end for the last assignment. Each start must follow every previous start, including future bookings. Allow future dates. Resolve each requested operational date directly, returning unassigned outside all intervals. Do not infer a reporting cutoff or intraday semantics.
+- Enforce at most one Rig per Well and one Well per Rig on any date, including across scheduled periods. Adjacent intervals are valid. Reject conflicts atomically without ending another Well's assignment. Version the preceding assignment's closure and the new assignment together.
+- Historical corrections, cancellation of scheduled assignments and unassignment are outside this release. No fleet management is implied.
+- Validate Offshore Water Depth in the entered registry depth unit from 0 through 99,999.99 inclusive with at most two decimal places. Preserve zero, original value and unit, and full server-derived canonical feet. Apply configured display precision only when presenting values.
+- Inspect existing data before upgrade. Stop atomically and report affected IDs for undated links, unknown units, unverified meaning or invalid measurements. Obtain explicit remediation approval. Never infer dates from timestamps, assume units or silently change legacy values.
+
+See [Well Setup](../modules/WELL-SETUP.md) for implementation and verification status.
 
 ## DM-003 — Hierarchical Wellbore Model
 
@@ -285,5 +294,5 @@ Use lifecycle states appropriate to each entity's business meaning. Do not impos
 
 ### Remaining design decisions
 
-The following are not resolved by approval of this document: tenancy/permissions, rig ownership and assignment restrictions, exact geometry relationships, daily report numbering and date boundaries, module-specific data contracts, activity classification, mud-system operational policies, inventory recording and financial policies, detailed lifecycle states, project completion, and report/cascade persistence mechanics. Resolve material gaps with the owner before implementation.
+The following are not resolved by approval of this document: tenancy/permissions, exact geometry relationships, daily report numbering and date boundaries, module-specific data contracts, activity classification, mud-system operational policies, inventory recording and financial policies, detailed lifecycle states, project completion, and report/cascade persistence mechanics. Resolve material gaps with the owner before implementation.
 

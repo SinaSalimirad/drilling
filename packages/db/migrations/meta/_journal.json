@@ -50,6 +50,13 @@
       "when": 1797656710497,
       "tag": "0006_geometry_and_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797663674818,
+      "tag": "0007_rig_assignments",
+      "breakpoints": true
     }
   ]
 }

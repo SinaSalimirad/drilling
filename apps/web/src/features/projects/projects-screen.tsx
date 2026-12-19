@@ -1,5 +1,6 @@
 import type { Project } from "@drilling/contracts/projects"
 import { Button } from "@drilling/ui/components/button"
+import { Dialog } from "@drilling/ui/components/dialog"
 import {
   Table,
   TableBody,
@@ -9,9 +10,9 @@ import {
   TableRow,
 } from "@drilling/ui/components/table"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronLeft, ChevronRight, Folder, RefreshCw, TowerControl } from "lucide-react"
+import { ChevronLeft, ChevronRight, Folder, Plus, RefreshCw, TowerControl } from "lucide-react"
 import { useState } from "react"
-import { listProjects, listWells, projectError } from "./api"
+import { listProjects, listWells, projectError, setupDepth } from "./api"
 import { SetupForm } from "./create-form"
 import { SetupActions } from "./setup-actions"
 
@@ -173,18 +174,63 @@ export function ProjectsScreen({ view, show }: { view: View; show: (view: View) 
 
 function Wells({ project }: { project: Project }) {
   const [page, setPage] = useState(1)
+  const [creating, setCreating] = useState(false)
+  const [pending, setPending] = useState(false)
+  const depth = useQuery({
+    staleTime: Infinity,
+    queryKey: ["setup-depth", project.id, creating],
+    queryFn: ({ signal }) => setupDepth(project.id, undefined, signal),
+    enabled: creating,
+    retry: false,
+    gcTime: 0,
+  })
   const wells = useQuery({
     queryKey: ["project-wells", project.id, page],
     queryFn: ({ signal }) => listWells(project.id, page, signal),
     retry: false,
   })
   return (
-    <div className="grid items-start gap-4 @3xl:grid-cols-[18rem_minmax(0,1fr)]">
-      <SetupForm project={project} onCreated={() => setPage(1)} />
+    <>
+      {creating && (
+        <Dialog
+          title="Create Well"
+          onClose={() => {
+            if (!pending) setCreating(false)
+          }}
+        >
+          {depth.isPending ? (
+            <p role="status">Loading project units…</p>
+          ) : depth.isError ? (
+            <LoadError error={depth.error} retry={() => depth.refetch()} />
+          ) : (
+            <SetupForm
+              project={project}
+              creation={{
+                unit: depth.data.unit,
+                pending: setPending,
+                cancel: () => setCreating(false),
+              }}
+              onCreated={() => {
+                setPage(1)
+                setCreating(false)
+              }}
+            />
+          )}
+        </Dialog>
+      )}
       <div className="panel">
         <div className="panel-heading justify-between border-b">
           <h2>Wells {wells.data && `(${wells.data.total_items})`}</h2>
-          <Pages page={page} total={wells.data?.total_pages ?? 0} change={setPage} />
+          <div className="flex items-center gap-2">
+            <Pages page={page} total={wells.data?.total_pages ?? 0} change={setPage} />
+            <Button
+              className="bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+              onClick={() => setCreating(true)}
+            >
+              <Plus size={14} />
+              Create Well
+            </Button>
+          </div>
         </div>
         {wells.isPending ? (
           <p className="p-4" role="status">
@@ -219,6 +265,6 @@ function Wells({ project }: { project: Project }) {
           </Table>
         )}
       </div>
-    </div>
+    </>
   )
 }

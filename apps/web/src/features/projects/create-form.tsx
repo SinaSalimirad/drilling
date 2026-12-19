@@ -4,17 +4,21 @@ import {
   type Project,
   type Well,
 } from "@drilling/contracts/projects"
+import { operationalDate } from "@drilling/contracts/rigs"
 import { Button } from "@drilling/ui/components/button"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { createProject, createWell, projectError, saveSetup } from "./api"
+import { emptyRig, RigFields, rigErrors, rigPayload } from "./rig-fields"
 
 export function SetupForm({
+  creation,
   edit,
   project,
   onCreated,
 }: {
+  creation?: { unit: string; pending: (value: boolean) => void; cancel: () => void }
   edit?: {
     row: Project | Well
     lock: string
@@ -28,17 +32,32 @@ export function SetupForm({
   const client = useQueryClient()
   const label = project ? "well" : "project"
   const save = useMutation({
-    mutationFn: async (draft: { name: string; type: string; designation: string }) => {
+    mutationFn: async ({
+      rig,
+      effective_from,
+      ...draft
+    }: {
+      name: string
+      type: string
+      designation: string
+      rig: ReturnType<typeof emptyRig>
+      effective_from: string
+    }) => {
       if (edit) return saveSetup(edit.row, edit.lock, edit.remove ? undefined : draft)
       if (!project) return createProject(createProjectSchema.parse({ name: draft.name }))
       return createWell(
         project.id,
-        createWellSchema.parse({ ...draft, designation: draft.designation || null }),
+        createWellSchema.parse({
+          ...draft,
+          rig: rigPayload(rig),
+          effective_from: effective_from || undefined,
+          designation: draft.designation || null,
+        }),
       )
     },
     retry: false,
-    onMutate: () => edit?.pending(true),
-    onSettled: () => edit?.pending(false),
+    onMutate: () => (edit ?? creation)?.pending(true),
+    onSettled: () => (edit ?? creation)?.pending(false),
     onSuccess: async (item) => {
       edit?.consumed()
       const key = project ? ["project-wells", project.id] : ["projects"]
@@ -51,6 +70,8 @@ export function SetupForm({
   const well = edit && "project_id" in edit.row ? edit.row : undefined
   const form = useForm({
     defaultValues: {
+      rig: emptyRig(creation?.unit ?? ""),
+      effective_from: "",
       name: edit?.row.name ?? "",
       type: String(well?.type ?? ""),
       designation: String(well?.designation ?? ""),
@@ -68,7 +89,7 @@ export function SetupForm({
         void form.handleSubmit()
       }}
     >
-      {!edit && <h2 className="font-semibold">New {label}</h2>}
+      {!edit && <h2 className="font-semibold">{project ? "Well Information" : "New project"}</h2>}
       {project && <p className="break-words text-muted-foreground">Project · {project.name}</p>}
       {edit?.remove ? (
         <p>
@@ -153,6 +174,51 @@ export function SetupForm({
           )}
         </>
       )}
+      {creation && (
+        <fieldset disabled={save.isPending} className="grid gap-3">
+          <form.Field name="rig" validators={{ onChange: ({ value }) => rigErrors(value) }}>
+            {(field) => (
+              <RigFields
+                unit={creation.unit}
+                value={field.state.value}
+                change={(next) => {
+                  field.handleChange(next)
+                  if (!rigPayload(next)) form.resetField("effective_from")
+                }}
+              />
+            )}
+          </form.Field>
+          <form.Subscribe selector={(state) => !!rigPayload(state.values.rig)}>
+            {(assigned) =>
+              assigned && (
+                <form.Field
+                  name="effective_from"
+                  validators={{
+                    onChange: ({ value }) =>
+                      !operationalDate.safeParse(value).success
+                        ? "Enter a valid start date."
+                        : undefined,
+                  }}
+                >
+                  {(field) => (
+                    <label className="grid gap-1">
+                      Assignment effective date
+                      <input
+                        className="control"
+                        required
+                        type="date"
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                      <span className="text-xs text-destructive">{field.state.meta.errors[0]}</span>
+                    </label>
+                  )}
+                </form.Field>
+              )
+            }
+          </form.Subscribe>
+        </fieldset>
+      )}
       {save.isError && (
         <p role="alert" className="text-destructive">
           {projectError(save.error)}
@@ -163,20 +229,27 @@ export function SetupForm({
           Created {save.data.name}.
         </p>
       )}
-      <Button
-        type="submit"
-        className="bg-primary px-3 text-primary-foreground hover:bg-primary/90"
-        disabled={save.isPending}
-      >
-        {!edit && <Plus size={16} />}
-        {save.isPending
-          ? "Saving…"
-          : edit?.remove
-            ? "Confirm removal"
-            : edit
-              ? "Save changes"
-              : `Create ${label}`}
-      </Button>
+      <div className="flex justify-end gap-2">
+        {creation && (
+          <Button type="button" disabled={save.isPending} onClick={creation.cancel}>
+            Cancel
+          </Button>
+        )}
+        <Button
+          type="submit"
+          className="bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+          disabled={save.isPending}
+        >
+          {!edit && <Plus size={16} />}
+          {save.isPending
+            ? "Saving…"
+            : edit?.remove
+              ? "Confirm removal"
+              : edit
+                ? "Save changes"
+                : `Create ${label}`}
+        </Button>
+      </div>
     </form>
   )
 }

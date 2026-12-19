@@ -4,15 +4,17 @@ import {
   type CreateProject,
   type CreateWell,
   createProjectSchema,
-  createWellSchema,
   type Project,
   projectPageSchema,
   projectSchema,
   setupResult,
   type Well,
+  wellFields,
   wellPageSchema,
   wellSchema,
 } from "@drilling/contracts/projects"
+import { assignmentPage, assignmentSchema, type Migration, rigPage } from "@drilling/contracts/rigs"
+import { settingsSchema } from "@drilling/contracts/units"
 import { api } from "../../lib/api"
 
 export function projectError(error: unknown) {
@@ -79,7 +81,7 @@ export async function saveSetup(
       ? await route.patch({
           ...guard,
           entity: "well",
-          input: createWellSchema.parse({ ...draft, designation: draft.designation || null }),
+          input: wellFields.parse({ ...draft, designation: draft.designation || null }),
         })
       : await route.patch({
           ...guard,
@@ -88,4 +90,46 @@ export async function saveSetup(
         })
   if (error) throw error.value
   return setupResult.parse(data)
+}
+
+export async function setupDepth(
+  projectId: string,
+  wellId: string | undefined,
+  signal: AbortSignal,
+) {
+  const { data, error } = await api
+    .projects({ project_id: projectId })
+    ["setup-units"].get({ query: wellId ? { well_id: wellId } : {}, fetch: { signal } })
+  if (error) throw error.value
+  return settingsSchema.parse(data).effective.depth
+}
+
+export async function listRigs(project_id: string, signal: AbortSignal) {
+  async function load(page: number) {
+    const { data, error } = await api
+      .projects({ project_id })
+      .rigs.get({ query: { page: String(page), page_size: "100" }, fetch: { signal } })
+    if (error) throw error.value
+    return rigPage.parse(data)
+  }
+  const first = await load(1)
+  const rigs = [...first.data]
+  for (let page = 2; page <= first.total_pages; page++) rigs.push(...(await load(page)).data)
+  return rigs
+}
+function wellRoute(well: Well) {
+  return api.projects({ project_id: well.project_id }).wells({ well_id: well.id })
+}
+export async function assignments(well: Well, page: number, day: string, signal: AbortSignal) {
+  const { data, error } = await wellRoute(well)["rig-assignments"].get({
+    query: { page: String(page), ...(day ? { operational_date: day } : {}) },
+    fetch: { signal },
+  })
+  if (error) throw error.value
+  return assignmentPage.parse(data)
+}
+export async function migrate(well: Well, body: Migration) {
+  const { data, error } = await wellRoute(well).migrate.post(body)
+  if (error) throw error.value
+  return assignmentSchema.parse(data)
 }

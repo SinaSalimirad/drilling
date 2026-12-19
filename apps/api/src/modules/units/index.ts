@@ -49,3 +49,4 @@ export function unitsApi() {
       response: { 200: z.strictObject({ released: z.boolean() }), ...failures },
     })
 }
+export { readSettings }

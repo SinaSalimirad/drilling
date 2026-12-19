@@ -33,6 +33,7 @@ export const wells = pgTable(
     ...timestamps,
   },
   (table) => [
+    check("wells_legacy_rig_unused", sql`rig_id is null`),
     check("well_state", sql`version>0 and (deleted_at is null)=(deleted_by is null)`),
     unique("wells_project_id_id_unique").on(table.project_id, table.id),
     foreignKey({

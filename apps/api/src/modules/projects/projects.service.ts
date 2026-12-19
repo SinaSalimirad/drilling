@@ -1,6 +1,7 @@
 import {
   type CreateProject,
   type CreateWell,
+  createWellSchema,
   projectPageSchema,
   projectSchema,
   wellPageSchema,
@@ -17,6 +18,7 @@ import {
 } from "@drilling/db/projects"
 import { ApiError } from "../../errors/api-error"
 import { pagination } from "../../shared/pagination"
+import { createRig, startAssignment } from "./rigs.service"
 
 type Operator = Omit<Editor, "project_id">
 type Query = Parameters<typeof pagination>[0]
@@ -64,10 +66,16 @@ export function getWells(editor: Editor, query: Query) {
 }
 
 export function createWell(editor: Editor, input: CreateWell) {
+  const parsed = createWellSchema.safeParse(input)
+  if (!parsed.success) throw new ApiError("INVALID_INPUT")
   return db.transaction(async (tx) => {
     await checkProject(tx, editor, true)
-    const well = await insertWell(tx, editor, input)
+    const well = await insertWell(tx, editor, parsed.data)
     await recordVersion(tx, editor, { entity: "well", entity_id: well.id }, "create", 1, well)
+    if (parsed.data.rig && parsed.data.effective_from) {
+      const rig = await createRig(tx, editor, parsed.data.rig)
+      await startAssignment(tx, editor, well.id, rig, parsed.data.effective_from)
+    }
     const { id, project_id, name, type, designation } = well
     return wellSchema.parse({ id, project_id, name, type, designation, version: well.version })
   })

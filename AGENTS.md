@@ -23,6 +23,7 @@ Status: Consolidated through architecture documents 01–10, including updated f
 | `docs/architecture/05-schema-and-validation.md` | Defining schemas, contracts, naming, types, validation, numeric precision, or error handling |
 | `docs/architecture/06-unit-system.md` | Working with measurements, unit conversion, preferences, engineering formulas, precision, or measurement-related UI |
 | `docs/modules/UNITS.md` | Implemented catalogue, presets, scoped preference API, display precision and Wellbore integration |
+| `docs/modules/WELL-SETUP.md` | Integrated Well creation, Rig identity, Migration, assignment history and upgrade safeguards |
 | `docs/modules/PERSISTENCE.md` | Operational persistence audit and verification boundaries |
 | `docs/modules/WELLBORE.md` | Wellbore hierarchy, geometry, history and resolution |
 | `docs/modules/PUMPS.md` | Mud Pumps, Triplex calculations, date-effective configuration, corrections and reporting reads |
@@ -126,7 +127,7 @@ Follow `docs/architecture/06-unit-system.md`.
 Follow `docs/architecture/07-domain-model.md`.
 
 - Organization is the highest ownership boundary; Project is the operational boundary and owns its wells. Enforce organization and project isolation server-side. Tenancy and authorization implementation details remain open.
-- Rig and Well are distinct entities connected through temporal Rig Assignments. Preserve assignment history; rig ownership and concurrent assignment rules require further decisions.
+- Rig and Well are distinct entities connected through temporal Rig Assignments. Preserve assignment history and follow DM-002 for Project ownership and non-overlapping assignments.
 - Use hierarchical Wellbores, including parent references and branch points for sidetracks. Preserve geometry history and keep parent/child relationships within the same well and free of cycles.
 - Support the approved comprehensive well geometry model. Use shared authoritative geometry for engineering calculations and visualization; do not create conflicting editable copies or build speculative geometry infrastructure.
 - Daily Report belongs to Well and is an aggregator, not the owner of engineering data. Each module owns its data, rules and independent version history. Report assembly resolves the requested well and operational date and consumes module data; PDF rendering consumes the assembled model, not direct database queries or duplicated business rules.
@@ -173,6 +174,6 @@ Keep small changes and handoffs proportionate. Do not claim completion of behavi
 
 ## 13. Open decisions and implementation scope
 
-The documentation through `10-api-architecture.md`, together with the updated `03-folder-structure.md`, establishes architecture direction and the approved 28-capability catalogue, not a finalized physical schema, one-to-one module map, or mandate to implement everything now. In particular, authorization and multi-tenancy, exact rig ownership/assignment restrictions, report numbering and operational-day boundaries, detailed geometry and module contracts, inventory recording and financial policies, complete unit catalog and precision rules, lifecycle transitions, project completion, physical version storage, deferred cascade/recap features, offline/sync, test tooling/CI, and unresolved stack or UI choices require further decisions where relevant.
+The documentation through `10-api-architecture.md`, together with the updated `03-folder-structure.md`, establishes architecture direction and the approved 28-capability catalogue, not a finalized physical schema, one-to-one module map, or mandate to implement everything now. In particular, authorization and multi-tenancy, report numbering and operational-day boundaries, detailed geometry and module contracts, inventory recording and financial policies, complete unit catalog and precision rules, lifecycle transitions, project completion, physical version storage, deferred cascade/recap features, offline/sync, test tooling/CI, and unresolved stack or UI choices require further decisions where relevant.
 
 Prefer incremental vertical slices. Do not turn open decisions into requirements, and do not add new architecture or domain policies without owner approval. This file must remain a concise entry point; put detailed approved rules in the corresponding architecture document rather than duplicating them across instructions.

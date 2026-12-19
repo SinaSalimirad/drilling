@@ -6,10 +6,16 @@ import { Pencil, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { acquireSetup, projectError, releaseSetup } from "./api"
 import { SetupForm } from "./create-form"
+import { MigrationDialog, RigHistory } from "./rig-dialogs"
 
 type Props = { project?: Project; row: Project | Well }
 export function SetupActions({ project, row }: Props) {
-  const [request, setRequest] = useState<{ row: Project | Well; remove: boolean }>()
+  const [request, setRequest] = useState<{
+    row: Project | Well
+    remove: boolean
+    migration?: boolean
+  }>()
+  const [history, setHistory] = useState(false)
   const label = project ? "well" : "project"
   return (
     <>
@@ -27,6 +33,15 @@ export function SetupActions({ project, row }: Props) {
       >
         <Trash2 size={14} />
       </Button>
+      {"project_id" in row && (
+        <>
+          <Button onClick={() => setRequest({ row, remove: false, migration: true })}>
+            Migration
+          </Button>
+          <Button onClick={() => setHistory(true)}>Rig history</Button>
+          {history && <RigHistory well={row} close={() => setHistory(false)} />}
+        </>
+      )}
       {request && <EditSetup {...request} project={project} close={() => setRequest(undefined)} />}
     </>
   )
@@ -35,8 +50,9 @@ function EditSetup({
   project,
   row,
   remove,
+  migration,
   close,
-}: Props & { remove: boolean; close: () => void }) {
+}: Props & { remove: boolean; migration?: boolean; close: () => void }) {
   const consumed = useRef(false)
   const [lock, setLock] = useState("")
   const [error, setError] = useState("")
@@ -61,9 +77,13 @@ function EditSetup({
     }, 0)
     const timer = setInterval(() => {
       if (key)
-        void acquireSetup(row, key).catch((e) => {
-          if (active) setError(projectError(e))
-        })
+        void acquireSetup(row, key)
+          .then(() => {
+            if (active) setError("")
+          })
+          .catch((e) => {
+            if (active) setError(projectError(e))
+          })
     }, 120000)
     return () => {
       active = false
@@ -74,30 +94,45 @@ function EditSetup({
   }, [row])
   return (
     <Dialog
-      title={`${remove ? "Remove" : "Edit"} ${project ? "well" : "project"} · v${row.version}`}
+      title={
+        migration
+          ? "Migration"
+          : `${remove ? "Remove" : "Edit"} ${project ? "well" : "project"} · v${row.version}`
+      }
       onClose={() => {
         if (!pending) close()
       }}
     >
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : !lock ? (
-        <p role="status">Acquiring edit lock…</p>
-      ) : (
-        <SetupForm
-          project={project}
-          edit={{
-            row,
-            lock,
-            remove,
-            consumed: () => {
+      {error && <p role="alert">{error}</p>}
+      <fieldset disabled={!!error} className="min-w-0">
+        {!lock ? (
+          !error && <p role="status">Acquiring edit lock…</p>
+        ) : migration && "project_id" in row ? (
+          <MigrationDialog
+            well={row}
+            lock={lock}
+            pending={setPending}
+            consumed={() => {
               consumed.current = true
-            },
-            pending: setPending,
-          }}
-          onCreated={close}
-        />
-      )}
+            }}
+            close={close}
+          />
+        ) : (
+          <SetupForm
+            project={project}
+            edit={{
+              row,
+              lock,
+              remove,
+              consumed: () => {
+                consumed.current = true
+              },
+              pending: setPending,
+            }}
+            onCreated={close}
+          />
+        )}
+      </fieldset>
     </Dialog>
   )
 }

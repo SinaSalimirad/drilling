@@ -1,6 +1,14 @@
 import { and, desc, eq, isNull } from "drizzle-orm"
 import type { Transaction } from "../client"
-import { mudPumps, productMetaData, rigs, sections, unitPreferences, wellbores } from "../schemas"
+import {
+  mudPumps,
+  productMetaData,
+  rigAssignments,
+  rigs,
+  sections,
+  unitPreferences,
+  wellbores,
+} from "../schemas"
 import { projects } from "../schemas/project.schema"
 import { wells } from "../schemas/well.schema"
 import type { Page, ProjectScope } from "../types/scope.type"
@@ -133,7 +141,8 @@ export async function projectInUse(tx: Transaction, id: string) {
 }
 export async function wellInUse(tx: Transaction, id: string) {
   return Boolean(
-    (await tx.$count(sections, eq(sections.well_id, id))) ||
+    (await tx.$count(rigAssignments, eq(rigAssignments.well_id, id))) ||
+      (await tx.$count(sections, eq(sections.well_id, id))) ||
       (await tx.$count(wellbores, eq(wellbores.well_id, id))) ||
       (await tx.$count(mudPumps, eq(mudPumps.well_id, id))) ||
       (await tx.$count(unitPreferences, eq(unitPreferences.well_id, id))),
@@ -166,3 +175,4 @@ export async function changeWell(
     .returning()
   return saved
 }
+export * from "./rigs"

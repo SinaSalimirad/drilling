@@ -11,6 +11,11 @@ const errors = {
   VERSION_CONFLICT: [409, "The record changed. Refresh before editing."],
   CASCADE_PREVIEW_STALE: [409, "The impact changed. Review the refreshed preview."],
   SETUP_IN_USE: [409, "This record has dependencies and cannot be removed."],
+  RIG_UNAVAILABLE: [
+    409,
+    "This Rig is already assigned during the requested period. Choose another Rig or date.",
+  ],
+  ASSIGNMENT_DATE: [422, "Choose a date after the latest scheduled assignment start."],
   PUMP_IN_USE: [
     409,
     "Remove current configurations and daily operations before deleting the pump.",
@@ -41,6 +46,10 @@ function databaseError(error: unknown): ErrorCode {
   const cause = error instanceof Error && error.cause ? error.cause : error
   if (typeof cause === "object" && cause && "code" in cause) {
     switch (cause.code) {
+      case "23P01":
+        return "constraint" in cause && cause.constraint === "rig_assignments_rig_overlap"
+          ? "RIG_UNAVAILABLE"
+          : "VERSION_CONFLICT"
       case "23505":
         return "DUPLICATE_RECORD"
       case "23503":

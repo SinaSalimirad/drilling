@@ -6,7 +6,7 @@ The operational workspaces use the Eden client in `apps/web/src/lib/api.ts`, bro
 | --- | --- | --- |
 | Organizations | Backend only, organizations and members | Existing ID scopes Setup. No operational organization editor. |
 | Projects and wells | Partial, projects and wells | Formerly list and create only. [Setup](INVENTORY.md#project-and-well-setup) now includes leased edits and guarded soft deletion, versions and audit. Writes await runtime verification. |
-| Rigs | Backend storage only, rigs and wells.rig_id | Project-scoped FK. No Rig workspace, temporal assignments deferred. |
+| Rigs | [Well Setup](WELL-SETUP.md), rigs and rig_assignments | Integrated creation, Migration and assignment history require unapplied migration 0007. Runtime verification pending. |
 | Products | Persisted catalog and project links | Products uses project-products. Project edits use leases and versions. Removal checks inventory history and retains the catalog. |
 | Inventory | Persisted movements, well sections and project products | Dated CRUD with section FK, locked writes and version history. Stock is derived. Sections are a lookup. History and restore are API operations. |
 | Prices | Persisted in project products | Decimal prices and price versions share the product record and edit guards. |
