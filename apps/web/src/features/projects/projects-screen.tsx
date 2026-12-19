@@ -193,11 +193,14 @@ function Wells({ project }: { project: Project }) {
     <>
       {creating && (
         <Dialog
-          title="Create Well"
+          title="New well"
           onClose={() => {
             if (!pending) setCreating(false)
           }}
         >
+          <p className="mb-4 text-muted-foreground">
+            Add a well to start tracking its drilling operations and daily reports.
+          </p>
           {depth.isPending ? (
             <p role="status">Loading project units…</p>
           ) : depth.isError ? (
